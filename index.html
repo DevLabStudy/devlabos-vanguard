@@ -180,6 +180,17 @@
     .version-card strong { display: block; margin-top: 6px; font-size: 1rem; }
     .version-card small { display: block; margin-top: 7px; color: var(--muted); font-size: .8rem; }
 
+    .release-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+    .release-panel { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); }
+    .release-panel.featured { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+    .release-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 75%, transparent); }
+    .release-panel-head h2 { font-size: clamp(1.3rem, 3vw, 1.8rem); }
+    .release-panel-body { padding: 22px; }
+    .release-panel-body > p { margin: 0 0 16px; color: var(--muted); }
+    .release-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .release-list li { position: relative; padding-left: 18px; color: var(--muted); }
+    .release-list li::before { content: "•"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+
     .cards-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .cards-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .card {
@@ -253,6 +264,7 @@
       .hero-visual { min-height: 330px; border-top: 1px solid var(--line); }
       .relation-arrow { transform: rotate(90deg); justify-self: center; }
       .cards-3, .version-grid, .gallery { grid-template-columns: 1fr; }
+      .release-split { grid-template-columns: 1fr; }
       .version-card { border-left: 0; border-top: 1px solid var(--line); }
       .version-card:first-child { border-top: 0; }
       .cards-2 { grid-template-columns: 1fr; }
@@ -332,6 +344,52 @@
       </article>
     </div>
 
+    <section class="section" style="padding-top:18px" aria-labelledby="release-status-title">
+      <div class="section-head">
+        <div><p class="eyebrow">AKTUALNY STAN WYDAŃ</p><h2 id="release-status-title">ISO 1.0.0 do pobrania. Kod 1.1 bez nowego obrazu.</h2></div>
+        <p class="section-copy">Tag <code>v1.1</code> jest wydaniem kodu i overlayu. Obecnie nie ma zbudowanego ISO 1.1 ani publikowanej łatki OTA 1.1; manifest nadal wskazuje 1.0.</p>
+      </div>
+      <div class="release-split">
+        <article class="release-panel">
+          <div class="release-panel-head">
+            <h2>ISO v1.0.0 Vanguard</h2>
+            <span class="status stable">GOTOWY OBRAZ</span>
+          </div>
+          <div class="release-panel-body">
+            <p>Jedyny opublikowany obraz Live/Calamares. Plik ISO i jego suma SHA256 są dostępne w release organizacji DevLabStudy.</p>
+            <ul class="release-list">
+              <li>Debian 12 Bookworm, amd64, Linux 6.1 LTS i XFCE 4.18.</li>
+              <li>Sesja Live i graficzny instalator Calamares.</li>
+              <li>Obraz zweryfikowany sumą SHA256 przed publikacją w repozytorium organizacji.</li>
+            </ul>
+            <div class="actions">
+              <a class="button primary" href="https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0">Pobierz ISO i checksumę ↓</a>
+            </div>
+          </div>
+        </article>
+        <article class="release-panel featured">
+          <div class="release-panel-head">
+            <h2>Wersja 1.1 — kod / overlay</h2>
+            <span class="status dev">ŹRÓDŁA · NIE ISO</span>
+          </div>
+          <div class="release-panel-body">
+            <p>Tag <code>v1.1</code> dodaje aktualizator i pliki integracyjne, ale wymaga osobnego procesu budowy, aby stać się obrazem instalacyjnym.</p>
+            <ul class="release-list">
+              <li>Updater GTK 3 oraz tryby CLI <code>--check</code>, <code>--cli</code>, <code>--notify</code> i <code>--version</code>.</li>
+              <li>Plik aplikacji XFCE i autostart notyfikatora aktualizacji po zalogowaniu.</li>
+              <li><code>/etc/devlabos-release</code> identyfikuje overlay 1.1, nazwę Vanguard i kanał stable.</li>
+              <li>Walidacja manifestu HTTPS, obowiązkowy URL łatki i SHA256, prywatny katalog pobierania.</li>
+              <li>Instalacja pakietów APT z zależnościami; opcjonalny <code>dinstall --update</code>; wersja zmienia się dopiero po sukcesie.</li>
+              <li>Testy updatera sprawdzają błędy sieci, checksum, instalację i aktualizację wersji.</li>
+            </ul>
+            <div class="actions">
+              <a class="button" href="https://github.com/DevLabStudy/devlabos-vanguard/tree/v1.1">Kod i overlay v1.1 ↗</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="section" id="architecture">
       <div class="section-head">
         <div><p class="eyebrow">01 · SYSTEM I ARCHITEKTURA</p><h2>Co faktycznie składa się na DevLabOS</h2></div>
@@ -409,7 +467,7 @@ devlabos-update --version</code></pre>
           <h3 style="margin-top:15px">devlabos-1.0-vanguard-amd64.iso</h3>
           <p>Pobierz również plik <code>.sha256</code>, sprawdź sumę i dopiero potem zapisz obraz na USB.</p>
           <div class="actions">
-            <a class="button primary" href="https://github.com/tobiaszkajzer/devlabos/releases/tag/v1.0.0">Pobierz ISO v1.0.0 ↓</a>
+            <a class="button primary" href="https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0">Pobierz ISO v1.0.0 ↓</a>
           </div>
           <pre class="command-box" style="margin-top:14px"><code>sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256</code></pre>
         </article>

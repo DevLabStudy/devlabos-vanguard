@@ -1,0 +1,54 @@
+name: Build DevLabOS 1.1 ISO
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-iso:
+    name: Build DevLabOS 1.1 (Debian 12 Bookworm amd64)
+    runs-on: ubuntu-latest
+    container:
+      image: debian:bookworm
+      options: --privileged
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates \
+            cpio \
+            curl \
+            dosfstools \
+            git \
+            grub-efi-amd64-bin \
+            grub-pc-bin \
+            live-build \
+            mtools \
+            python3 \
+            squashfs-tools \
+            xorriso \
+            zstd
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run updater and manifest unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Build ISO and SHA256SUMS.txt
+        run: ./scripts/build-iso.sh
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: devlabos-1.1-vanguard-amd64-iso
+          path: |
+            dist/devlabos-1.1-vanguard-amd64.iso
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

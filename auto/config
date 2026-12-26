@@ -1,0 +1,23 @@
+#!/bin/sh
+
+set -e
+
+lb config noauto \
+	--architecture amd64 \
+	--distribution bookworm \
+	--debian-installer live \
+	--archive-areas "main contrib non-free non-free-firmware" \
+	--security true \
+	--updates true \
+	--backports false \
+	--linux-flavours amd64 \
+	--linux-packages linux-image \
+	--bootloader grub-efi \
+	--binary-images iso-hybrid \
+	--bootappend-live "boot=live components quiet splash locales=pl_PL.UTF-8 keyboard-layouts=pl timezone=Europe/Warsaw" \
+	--iso-application "DevLabOS 1.1 Vanguard" \
+	--iso-publisher "DevLabStudy (https://devlabos.devlabstudy.ovh)" \
+	--iso-volume "DEVLABOS_1_1_AMD64" \
+	--memtest none \
+	--checksums sha256 \
+	"${@}"

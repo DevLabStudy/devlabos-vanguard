@@ -1,0 +1,16 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# live-build artifacts & downloaded packages
+.build/
+binary/
+binary.hybrid.iso
+cache/
+chroot/
+config/packages.chroot/*.deb
+config/packages.chroot/SHA256SUMS.txt
+dist/
+*.iso
+*.iso.sha256
+build.log

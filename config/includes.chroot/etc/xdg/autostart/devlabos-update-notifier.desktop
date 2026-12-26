@@ -2,7 +2,7 @@
 Type=Application
 Name=DevLabOS Update Notifier
 Comment=Sprawdza dostępność aktualizacji punktowych DevLabOS w tle
-Exec=devlabos-update --notify
+Exec=sh -c "sleep 15 && exec devlabos-update --notify"
 OnlyShowIn=XFCE;
 X-GNOME-Autostart-enabled=true
 NoDisplay=true

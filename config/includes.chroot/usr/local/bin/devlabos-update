@@ -54,24 +54,22 @@ def read_local_release():
     return info
 
 
-def update_local_version(new_version):
-    """Aktualizuje pole VERSION w /etc/devlabos-release."""
-    if not os.path.exists(RELEASE_FILE):
-        return
-    with open(RELEASE_FILE, "r", encoding="utf-8") as fh:
-        lines = fh.readlines()
-    updated = False
-    new_lines = []
-    for line in lines:
-        if line.strip().startswith("VERSION="):
-            new_lines.append(f'VERSION="{new_version}"\n')
-            updated = True
-        else:
-            new_lines.append(line)
-    if not updated:
-        new_lines.append(f'VERSION="{new_version}"\n')
-    with open(RELEASE_FILE, "w", encoding="utf-8") as fh:
-        fh.writelines(new_lines)
+class _NoHttpsDowngradeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Blokuje niebezpieczne przekierowania z HTTPS na inny protokół (np. HTTP)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        orig_scheme = urllib.parse.urlsplit(req.full_url).scheme.lower()
+        new_scheme = urllib.parse.urlsplit(newurl).scheme.lower()
+        if orig_scheme == "https" and new_scheme != "https":
+            raise urllib.error.URLError(
+                f"Zablokowano niebezpieczne przekierowanie z HTTPS na {new_scheme or 'nieznany protokół'}."
+            )
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_url(req, timeout):
+    opener = urllib.request.build_opener(_NoHttpsDowngradeRedirectHandler())
+    return opener.open(req, timeout=timeout)
 
 
 def fetch_json(url, timeout=10):
@@ -129,11 +127,30 @@ def verify_sha256(filepath, expected_sha):
 
 
 def download_file(url, dest_path):
-    """Pobiera plik z podanego URL do wskazanej ścieżki."""
+    """Pobiera plik z podanego URL do wskazanej ścieżki i sprawdza Content-Length."""
     os.makedirs(os.path.dirname(dest_path), exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": f"DevLabOS-OTA-Updater/{UPDATER_VERSION}"})
-    with urllib.request.urlopen(req, timeout=60) as resp, open(dest_path, "wb") as out:
-        shutil.copyfileobj(resp, out)
+    with _open_url(req, timeout=60) as resp, open(dest_path, "wb") as out:
+        raw_len = resp.headers.get("Content-Length")
+        expected_len = None
+        if raw_len is not None:
+            try:
+                parsed = int(raw_len.strip())
+                if parsed > 0:
+                    expected_len = parsed
+            except ValueError:
+                expected_len = None
+        downloaded = 0
+        while True:
+            chunk = resp.read(65536)
+            if not chunk:
+                break
+            out.write(chunk)
+            downloaded += len(chunk)
+        if expected_len is not None and downloaded != expected_len:
+            raise RuntimeError(
+                f"Pobieranie zostało przerwane (pobrano {downloaded} z {expected_len} bajtów)."
+            )
 
 
 def run_privileged_script(script_body, use_pkexec=False, log_cb=None):
@@ -146,7 +163,12 @@ def run_privileged_script(script_body, use_pkexec=False, log_cb=None):
         os.chmod(script_path, 0o755)
         if os.geteuid() == 0:
             cmd = [script_path]
-        elif use_pkexec and shutil.which("pkexec"):
+        elif use_pkexec:
+            if not shutil.which("pkexec"):
+                raise RuntimeError(
+                    "Brak narzędzia pkexec wymaganego do autoryzacji w trybie graficznym. "
+                    "Zainstaluj policykit-1/pkexec lub uruchom 'devlabos-update --cli' w terminalu."
+                )
             cmd = ["pkexec", script_path]
         else:
             cmd = ["sudo", script_path]
@@ -200,15 +222,21 @@ def perform_update(manifest, local_info, use_pkexec=False, log_cb=None):
 
     if shutil.which("dinstall"):
         commands.append("echo '[2/3] Aktualizacja narzędzia dinstall...'")
-        commands.append("dinstall --update")
+        commands.append(
+            "if ! dinstall --update; then "
+            "echo 'OSTRZEŻENIE: aktualizacja dinstall nie powiodła się — kontynuowanie aktualizacji systemu.'; "
+            "fi"
+        )
     else:
         commands.append("echo '[2/3] dinstall nie jest zainstalowany — pomijanie.'")
 
     with tempfile.TemporaryDirectory(prefix="devlabos-update-") as temp_dir:
+        os.chmod(temp_dir, 0o755)
         if has_ota:
             deb_path = os.path.join(temp_dir, f"devlabos-patch-{latest}.deb")
             log(f"[3/3] Pobieranie łatki OTA {latest} z {target_rel['patch_deb_url']}...")
             download_file(target_rel["patch_deb_url"], deb_path)
+            os.chmod(deb_path, 0o644)
             if not verify_sha256(deb_path, target_rel["patch_sha256"]):
                 raise RuntimeError("Błąd weryfikacji SHA256 pobranej paczki .deb!")
             commands.append(f"echo '[3/3] Instalacja łatki DevLabOS {latest}...'")
@@ -270,7 +298,7 @@ def launch_gui():
     import gi
 
     gi.require_version("Gtk", "3.0")
-    from gi.repository import GLib, Gtk
+    from gi.repository import Gdk, GLib, Gtk
     import threading
 
     css = b"""
@@ -283,9 +311,11 @@ def launch_gui():
     """
     provider = Gtk.CssProvider()
     provider.load_from_data(css)
-    Gtk.StyleContext.add_provider_for_screen(
-        Gtk.Window().get_screen(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-    )
+    screen = Gdk.Screen.get_default()
+    if screen is not None:
+        Gtk.StyleContext.add_provider_for_screen(
+            screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
 
     win = Gtk.Window(title="Aktualizacje systemu DevLabOS")
     win.set_default_size(560, 400)
@@ -318,18 +348,26 @@ def launch_gui():
     update_btn = Gtk.Button(label="Zainstaluj aktualizacje")
     update_btn.get_style_context().add_class("primary")
     update_btn.set_sensitive(False)
+    retry_btn = Gtk.Button(label="Ponów")
+    retry_btn.set_no_show_all(True)
     close_btn = Gtk.Button(label="Zamknij")
     close_btn.connect("clicked", lambda *_: Gtk.main_quit())
     btn_box.pack_end(close_btn, False, False, 0)
     btn_box.pack_end(update_btn, False, False, 0)
+    btn_box.pack_end(retry_btn, False, False, 0)
     vbox.pack_start(btn_box, False, False, 0)
 
     state = {"manifest": None}
 
     def append_log(msg):
-        GLib.idle_add(
-            lambda: log_buf.insert(log_buf.get_end_iter(), msg + "\n")
-        )
+        def _append():
+            log_buf.insert(log_buf.get_end_iter(), msg + "\n")
+            mark = log_buf.get_insert()
+            log_buf.move_mark(mark, log_buf.get_end_iter())
+            log_view.scroll_mark_onscreen(mark)
+            return False
+
+        GLib.idle_add(_append)
 
     def check_worker():
         try:
@@ -342,10 +380,18 @@ def launch_gui():
                 text = f"Dostępna nowa wersja: {latest} (źródło: {src})"
             else:
                 text = f"System jest aktualny ({local['VERSION']}). Możesz zaktualizować pakiety Debian/dinstall."
-            GLib.idle_add(lambda: (status_lbl.set_text(text), update_btn.set_sensitive(True)))
+            GLib.idle_add(lambda: (status_lbl.set_text(text), retry_btn.hide(), update_btn.set_sensitive(True)))
         except Exception as exc:
             message = f"Błąd sprawdzania: {exc}"
-            GLib.idle_add(lambda: status_lbl.set_text(message))
+            GLib.idle_add(lambda: (status_lbl.set_text(message), retry_btn.show(), update_btn.set_sensitive(False)))
+
+    def on_retry_clicked(_btn):
+        retry_btn.hide()
+        update_btn.set_sensitive(False)
+        status_lbl.set_text("Sprawdzanie dostępności aktualizacji OTA...")
+        threading.Thread(target=check_worker, daemon=True).start()
+
+    retry_btn.connect("clicked", on_retry_clicked)
 
     def on_update_clicked(_btn):
         update_btn.set_sensitive(False)

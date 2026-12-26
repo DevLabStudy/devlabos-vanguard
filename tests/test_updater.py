@@ -162,6 +162,77 @@ class UpdaterTests(unittest.TestCase):
             updater.perform_update(self.manifest, self.local)
         self.assertIn('VERSION="1.1"', self.release_file.read_text())
 
+    def test_truncated_download_is_rejected(self):
+        import http.server, socketserver, threading
+
+        class TruncatedHandler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Length", "1024")
+                self.end_headers()
+                self.wfile.write(b"partial")
+
+        srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), TruncatedHandler)
+        port = srv.server_address[1]
+        thread = threading.Thread(target=srv.serve_forever, daemon=True)
+        thread.start()
+        try:
+            dest = Path(self.tmp.name) / "trunc.deb"
+            with self.assertRaisesRegex(RuntimeError, "przerwane"):
+                updater.download_file(f"http://127.0.0.1:{port}/patch.deb", dest)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_https_to_http_redirect_downgrade_is_blocked(self):
+        import urllib.request
+
+        handler = updater._NoHttpsDowngradeRedirectHandler()
+        req = urllib.request.Request("https://example.org/patch.deb")
+        with self.assertRaisesRegex(urllib.error.URLError, "HTTPS"):
+            handler.redirect_request(req, None, 302, "Found", {}, "http://example.org/patch.deb")
+
+    def test_gui_does_not_silently_fall_back_to_sudo_without_pkexec(self):
+        with patch.object(updater.os, "geteuid", return_value=1000), \
+             patch.object(updater.shutil, "which", return_value=None), \
+             patch.object(updater.subprocess, "Popen") as popen:
+            with self.assertRaisesRegex(RuntimeError, "pkexec"):
+                updater.run_privileged_script("true\n", use_pkexec=True)
+        popen.assert_not_called()
+
+    def test_dinstall_update_failure_does_not_block_os_patch(self):
+        apt = Path(self.tmp.name) / "apt-get"
+        apt.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        apt.chmod(0o755)
+        dinstall = Path(self.tmp.name) / "dinstall"
+        dinstall.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        dinstall.chmod(0o755)
+        env = {**os.environ, "PATH": f"{self.tmp.name}:/usr/bin:/bin"}
+        observed_modes = []
+
+        def download(_url, path):
+            Path(path).write_bytes(self.data)
+
+        def run(script, **_kwargs):
+            import stat
+            # Confirm temp_dir is 0755 and deb is 0644 when run_privileged_script is invoked
+            for token in script.split():
+                if token.endswith(".deb") and os.path.exists(token):
+                    observed_modes.append(stat.S_IMODE(os.stat(os.path.dirname(token)).st_mode))
+                    observed_modes.append(stat.S_IMODE(os.stat(token).st_mode))
+            return subprocess.run(["bash", "-euo", "pipefail", "-c", script], env=env, check=False).returncode
+
+        with patch.object(updater, "RELEASE_FILE", str(self.release_file)), \
+             patch.object(updater, "download_file", side_effect=download), \
+             patch.object(updater, "run_privileged_script", side_effect=run), \
+             patch.object(updater.shutil, "which", side_effect=lambda name: str(dinstall) if name == "dinstall" else None):
+            updater.perform_update(self.manifest, self.local)
+        self.assertIn('VERSION="1.1"', self.release_file.read_text())
+        self.assertEqual(observed_modes, [0o755, 0o644])
+
 
 if __name__ == "__main__":
     unittest.main()

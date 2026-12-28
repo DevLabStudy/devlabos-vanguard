@@ -19,10 +19,10 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="design-system.css?v=3">
   <link rel="canonical" href="https://devlabos.devlabstudy.ovh/">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
-  <link rel="shortcut icon" href="/favicon.ico?v=2">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4">
+  <link rel="shortcut icon" href="/favicon.ico?v=4">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4">
   <title>DevLabOS Vanguard — Debian 12, XFCE i warstwa homelab</title>
   <script>
     try {
@@ -367,12 +367,13 @@
     .plan-checks li { display: flex; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: .88rem; }
     .plan-checks li span { color: var(--amber); font-weight: 800; }
     @media (max-width: 760px) { .plan-card { grid-template-columns: 1fr; padding: 20px 16px; } }
+      .cards-2, .cards-3, .compare, .relation { align-items: stretch; } .cards-2 > *, .cards-3 > *, .compare > *, .relation > .card { height: 100%; display: flex; flex-direction: column; } .compare-col .actions, .card .actions { margin-top: auto; }
   </style>
 </head>
 <body>
   <header class="site-header">
     <div class="container nav">
-      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true" style="background:var(--surface);border:1px solid var(--line);color:var(--accent)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span><span>DevLabOS</span></a>
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true" style="background:var(--surface);border:1px solid var(--line);color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3.5L19.5 7.8V16.2L12 20.5L4.5 16.2V7.8L12 3.5Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M4.5 7.8L12 12L19.5 7.8" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><line x1="12" y1="12" x2="12" y2="20.5" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/></svg></span><span>DevLabOS</span></a>
       <nav class="nav-links" aria-label="Nawigacja DevLabOS">
         <a href="#versions">Wersje</a>
         <a href="#architecture">Stos warstw</a>

@@ -29,25 +29,6 @@
       const saved = localStorage.getItem("devlabos-theme");
       if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
     } catch (_) {}
-        document.querySelectorAll("pre.command-box").forEach((pre) => {
-          if (pre.closest(".ds-pre-wrap")) return;
-          const wrap = document.createElement("div");
-          wrap.className = "ds-pre-wrap";
-          pre.parentNode.insertBefore(wrap, pre);
-          wrap.appendChild(pre);
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "ds-code-copy";
-          btn.textContent = "Kopiuj";
-          btn.addEventListener("click", () => {
-            navigator.clipboard?.writeText((pre.innerText || "").trim()).then(() => {
-              btn.textContent = "Skopiowano!";
-              btn.classList.add("is-copied");
-              setTimeout(() => { btn.textContent = "Kopiuj"; btn.classList.remove("is-copied"); }, 1600);
-            });
-          });
-          wrap.appendChild(btn);
-        });
   </script>
   <style>
     :root {
@@ -605,7 +586,7 @@
     <section class="section" id="architecture">
       <div class="section-head">
         <div><p class="eyebrow">01 · SYSTEM I ARCHITEKTURA</p><h2>Co faktycznie składa się na DevLabOS</h2></div>
-        <p class="section-copy">Repozytorium zawiera stronę, manifest OTA, plik identyfikacji systemu, updater GTK/CLI i integrację menu/autostart. Nie zawiera konfiguracji i hooków <code>live-build</code> do samodzielnego odtworzenia ISO.</p>
+        <p class="section-copy">Repozytorium zawiera stronę, manifest OTA, plik identyfikacji systemu, updater GTK/CLI, integrację menu/autostart oraz konfigurację i hooki <code>live-build</code> ze skryptem <code>scripts/build-iso.sh</code> i workflow GitHub Actions. Gotowy obraz ISO 1.1 nie został jeszcze opublikowany.</p>
       </div>
       <ol class="layer-stack" aria-label="Stos warstw DevLabOS">
         <li class="layer l5"><span class="layer-no">LAYER 05</span><div><h3>devlabos-update</h3><p>Updater GTK 3 i CLI (<code>--check</code>, <code>--cli</code>, <code>--notify</code>), manifest HTTPS i SHA256 przed instalacją łatki. <em>Kod v1.1 · bez ISO.</em></p></div><span class="status dev">v1.1 · kod</span></li>
@@ -628,7 +609,7 @@
     <section class="section">
       <div class="section-head">
         <div><p class="eyebrow">02 · AKTUALIZACJE</p><h2>Co robi updater v1.1</h2></div>
-        <p class="section-copy">Updater nie traktuje zwykłego wydania kodu na GitHubie jako łatki systemowej. Nowsza wersja OTA musi mieć poprawny URL HTTPS do `.deb` i 64-znakową sumę SHA256.</p>
+        <p class="section-copy">Updater nie traktuje zwykłego wydania kodu na GitHubie jako łatki systemowej. Nowsza wersja OTA musi mieć poprawny URL HTTPS do <code>.deb</code> i 64-znakową sumę SHA256.</p>
       </div>
       <div class="cards-2">
         <pre class="command-box"><code>devlabos-update
@@ -638,7 +619,7 @@ devlabos-update --notify
 devlabos-update --version</code></pre>
         <div class="card">
           <h3>Kolejność wykonywania</h3>
-          <p>1. Pobranie i walidacja manifestu OTA.<br>2. <code>apt-get update</code> i <code>apt-get upgrade</code>.<br>3. <code>dinstall --update</code>, jeżeli dinstall istnieje.<br>4. Opcjonalna łatka `.deb` z weryfikacją SHA256.<br>5. Zmiana <code>VERSION</code> dopiero po pomyślnej instalacji.</p>
+          <p>1. Pobranie i walidacja manifestu OTA.<br>2. <code>apt-get update</code> i <code>apt-get upgrade</code>.<br>3. <code>dinstall --update</code>, jeżeli dinstall istnieje.<br>4. Opcjonalna łatka <code>.deb</code> z weryfikacją SHA256.<br>5. Zmiana <code>VERSION</code> dopiero po pomyślnej instalacji.</p>
         </div>
       </div>
       <div class="manifest-status" id="manifest-status" style="margin-top:14px">
@@ -683,12 +664,12 @@ devlabos-update --version</code></pre>
           <div class="actions">
             <a class="button primary" href="https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0">Pobierz ISO v1.0.0 ↓</a>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--ds-surface-code)"><code style="font-size:.82rem;color:#E2E8F0;overflow-x:auto">sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256</code><button type="button" class="button small" onclick="navigator.clipboard.writeText('sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256').then(()=>{this.textContent='Copied!';setTimeout(()=>{this.textContent='Kopiuj'},1600)})">Kopiuj</button></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--ds-surface-code)"><code style="font-size:.82rem;color:#E2E8F0;overflow-x:auto">sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256</code><button type="button" class="button small" id="isoShaCopy">Kopiuj</button></div>
         </article>
         <article class="card">
           <span class="status dev">KOD / OVERLAY v1.1</span>
           <h3 style="margin-top:15px">Nie mylić z nowym ISO</h3>
-          <p>Tag <code>v1.1</code> obejmuje updater, stronę, manifest i pliki overlay. Nie zawiera konfiguracji live-build wymaganej do odtworzenia obrazu.</p>
+          <p>Wersja <code>v1.1</code> obejmuje updater, stronę, manifest, pliki overlay oraz konfigurację <code>live-build</code> i skrypty budujące ISO 1.1. Sam obraz ISO 1.1 nie jest jeszcze opublikowany w Release.</p>
           <div class="actions">
             <a class="button" href="https://github.com/DevLabStudy/devlabos-vanguard">Repozytorium v1.1 ↗</a>
           </div>
@@ -722,7 +703,7 @@ qemu-system-x86_64 \
         <div><p class="eyebrow">06 · ROADMAP</p><h2>Co jest planowane, a czego nie ma teraz</h2></div>
       </div>
       <div class="cards-3">
-        <article class="card"><span class="status dev">PLAN</span><h3 style="margin-top:14px">Konfiguracja live-build</h3><p>Publikacja i test automatu budującego ISO na podstawie repozytorium.</p></article>
+        <article class="card"><span class="status dev">W REPOZYTORIUM</span><h3 style="margin-top:14px">Publikacja obrazu ISO 1.1</h3><p>Konfiguracja <code>live-build</code>, skrypt <code>scripts/build-iso.sh</code> i workflow GitHub Actions są już w repozytorium. Pozostaje zbudowanie, przetestowanie i opublikowanie obrazu ISO 1.1 w Release.</p></article>
         <article class="card"><span class="status dev">PLAN</span><h3 style="margin-top:14px">Łatka OTA v1.1</h3><p>Wymaga paczki .deb, poprawnego SHA256 i wpisu w aktualnym manifeście.</p></article>
         <article class="card"><span class="status dev">PLAN</span><h3 style="margin-top:14px">Nowy obraz ISO</h3><p>Nie nastąpi automatycznie wraz z tagiem kodu. Wymaga osobnego builda, testów i Release z assetami.</p></article>
       </div>
@@ -763,7 +744,7 @@ qemu-system-x86_64 \
         <details><summary>Czy DevLabOS 1.1 jest już dostępny jako ISO?</summary><p>Nie. ISO v1.0.0 jest jedynym opublikowanym obrazem. Tag v1.1 dotyczy kodu/overlayu i narzędzia aktualizacji.</p></details>
         <details><summary>Czy v1.1 oznacza, że OTA aktualizuje istniejący ISO?</summary><p>Nie. Manifest nadal wskazuje 1.0 i nie zawiera patch_deb_url ani SHA256. Updater poprawnie odmawia traktowania wydania źródeł jako łatki.</p></details>
         <details><summary>Czy dinstall jest instalowany automatycznie?</summary><p>Repozytorium nie zawiera pełnej konfiguracji ISO, więc nie potwierdza obecności dinstall w obrazie. Updater sprawdza jego istnienie i pomija krok, jeśli polecenie nie jest dostępne.</p></details>
-        <details><summary>Czy mogę odbudować ISO z tego repozytorium?</summary><p>Nie w obecnej formie. Brakuje konfiguracji i hooków live-build. Kod źródłowy strony i overlay można analizować, ale nie są kompletną recepturą obrazu.</p></details>
+        <details><summary>Czy mogę odbudować ISO z tego repozytorium?</summary><p>Tak. Repozytorium zawiera konfigurację i hooki <code>live-build</code>, skrypt <code>scripts/build-iso.sh</code> oraz workflow GitHub Actions. Gotowy obraz ISO 1.1 nie został jeszcze opublikowany w Release.</p></details>
       </div>
     </section>
   </main>
@@ -812,15 +793,32 @@ qemu-system-x86_64 \
   </div>
 
   <script>
-        const osShaCopy = document.getElementById("osShaCopy");
-        if (osShaCopy) {
-          osShaCopy.addEventListener("click", () => {
-            navigator.clipboard?.writeText("sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256").then(() => {
-              osShaCopy.textContent = "Copied!";
-              setTimeout(() => { osShaCopy.textContent = "Kopiuj"; }, 1600);
-            });
-          });
-        }
+        const setCopyFeedback = (btn, label, ok) => {
+          if (btn._copyTimer) clearTimeout(btn._copyTimer);
+          if (!btn.dataset.copyLabel) btn.dataset.copyLabel = btn.textContent;
+          btn.textContent = label;
+          btn.classList.toggle("is-copied", ok);
+          btn._copyTimer = setTimeout(() => {
+            btn.textContent = btn.dataset.copyLabel;
+            btn.classList.remove("is-copied");
+            btn._copyTimer = null;
+          }, 1600);
+        };
+        const copyFromButton = (btn, text) => {
+          if (!text) return;
+          const copied = () => setCopyFeedback(btn, "Skopiowano!", true);
+          const failed = () => setCopyFeedback(btn, "Nie udało się skopiować", false);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(copied).catch(failed);
+          } else {
+            failed();
+          }
+        };
+        const shaCommand = "sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256";
+        ["osShaCopy", "isoShaCopy"].forEach((id) => {
+          const btn = document.getElementById(id);
+          if (btn) btn.addEventListener("click", () => copyFromButton(btn, shaCommand));
+        });
         document.querySelectorAll(".os-shot-tab").forEach((tab) => {
           tab.addEventListener("click", () => {
             document.querySelectorAll(".os-shot-tab").forEach((t) => t.classList.remove("is-active"));
@@ -916,11 +914,7 @@ qemu-system-x86_64 \
           btn.className = "ds-code-copy";
           btn.textContent = "Kopiuj";
           btn.addEventListener("click", () => {
-            navigator.clipboard?.writeText((pre.innerText || "").trim()).then(() => {
-              btn.textContent = "Skopiowano!";
-              btn.classList.add("is-copied");
-              setTimeout(() => { btn.textContent = "Kopiuj"; btn.classList.remove("is-copied"); }, 1600);
-            });
+            copyFromButton(btn, (pre.innerText || "").trim());
           });
           wrap.appendChild(btn);
         });

@@ -7,7 +7,7 @@
 
 **DevLabOS** is an independent Linux distribution project by DevLabStudy. Version **1.0 Vanguard** is based on Debian 12 Bookworm and is designed around a lightweight XFCE desktop, a straightforward Calamares installer, and a clean starting point for everyday use, homelab work, and development.
 
-> **Release status:** v1.1 is a source release of the website, updater, and system overlay. The available ISO remains **1.0 Vanguard**, published with its checksum in [the organization's v1.0.0 release](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0). No v1.1 ISO or OTA patch is published; the OTA manifest continues to advertise 1.0. This repository does not contain the `live-build` configuration and hooks.
+> **Release status:** v1.1 is a source release of the website, updater, and system overlay. The available ISO remains **1.0 Vanguard**, published with its checksum in [the organization's v1.0.0 release](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0). No v1.1 ISO or OTA patch is published yet; the OTA manifest continues to advertise 1.0. The repository includes the `live-build` configuration (`auto/config`, package list, and overlay files), `scripts/build-iso.sh`, and the GitHub Actions workflow; the ISO 1.1 image still has to be built, tested, and published in a Release.
 
 Version 1.1 contains the GTK 3 updater and CLI modes (`--check`, `--cli`,
 `--notify`, `--version`), an XFCE desktop launcher, login autostart for the
@@ -73,7 +73,7 @@ These are the published specifications for Vanguard 1.0. Check the release notes
 └── README.md
 ```
 
-The website includes an architecture overview, live release-manifest status, a local hardware-readiness check, and filters for released versus planned roadmap work. The repository also contains the OTA updater source and manifest. It does **not** contain the configuration and hooks needed to build an ISO with `live-build`.
+The website includes an architecture overview, live release-manifest status, a local hardware-readiness check, and filters for released versus planned roadmap work. The repository also contains the OTA updater source and manifest, the `live-build` configuration (`auto/config`, package list, and overlay files), the `scripts/build-iso.sh` build script, and the GitHub Actions workflow needed to build the ISO. The ready ISO 1.1 image has not been published yet.
 
 ## Run the website locally
 
@@ -146,7 +146,7 @@ Bug reports, corrections, and improvements are welcome. For website changes, ope
 - **Repository:** [github.com/DevLabStudy/devlabos-vanguard](https://github.com/DevLabStudy/devlabos-vanguard)
 - **ISO release:** [v1.0.0](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0)
 
-The `live-build` configuration and hooks are not part of this repository at this time. If they are published separately, use their own repository instructions to build a custom image.
+The repository includes the `live-build` configuration (`auto/config`, package list, and overlay files), `scripts/build-iso.sh`, and the GitHub Actions workflow. The ready ISO 1.1 image has not been built or published yet.
 
 ## License
 

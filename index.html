@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="design-system.css?v=5">
+  <link rel="stylesheet" href="design-system.css?v=6">
   <link rel="canonical" href="https://devlabos.devlabstudy.ovh/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=5">
@@ -29,6 +29,25 @@
       const saved = localStorage.getItem("devlabos-theme");
       if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
     } catch (_) {}
+        document.querySelectorAll("pre.command-box").forEach((pre) => {
+          if (pre.closest(".ds-pre-wrap")) return;
+          const wrap = document.createElement("div");
+          wrap.className = "ds-pre-wrap";
+          pre.parentNode.insertBefore(wrap, pre);
+          wrap.appendChild(pre);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ds-code-copy";
+          btn.textContent = "Kopiuj";
+          btn.addEventListener("click", () => {
+            navigator.clipboard?.writeText((pre.innerText || "").trim()).then(() => {
+              btn.textContent = "Skopiowano!";
+              btn.classList.add("is-copied");
+              setTimeout(() => { btn.textContent = "Kopiuj"; btn.classList.remove("is-copied"); }, 1600);
+            });
+          });
+          wrap.appendChild(btn);
+        });
   </script>
   <style>
     :root {
@@ -709,6 +728,33 @@ qemu-system-x86_64 \
       </div>
     </section>
 
+    
+    <section class="section" id="changelog">
+      <div class="section-head">
+        <div><p class="eyebrow">CHANGELOG</p><h2>Historia zmian (v1.0.0 → v1.1)</h2></div>
+      </div>
+      <div class="cards-2">
+        <article class="card">
+          <span class="status dev">v1.1 · KOD / OVERLAY</span>
+          <h3 style="margin-top:12px">Utwardzony updater OTA i testy</h3>
+          <ul class="muted" style="margin:10px 0 0;padding-left:18px;font-size:.9rem">
+            <li>Wymagany URL HTTPS łatki oraz weryfikacja sumy SHA256 przed instalacją.</li>
+            <li>Prywatny katalog tymczasowy i instalacja przez APT z zależnościami.</li>
+            <li>Poprawione porównywanie wersji numerycznych i testy jednostkowe updatera.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <span class="status stable">v1.0.0 · STABILNE ISO</span>
+          <h3 style="margin-top:12px">Pierwszy obraz Vanguard</h3>
+          <ul class="muted" style="margin:10px 0 0;padding-left:18px;font-size:.9rem">
+            <li>Baza Debian 12 Bookworm (amd64) z jądrem Linux 6.1 LTS.</li>
+            <li>Lekki pulpit XFCE 4.18 (Adwaita-dark) oraz instalator Calamares.</li>
+            <li>Brak wymuszonych Snap/Flatpak i brak telemetrii.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
     <section class="section" id="faq">
       <div class="section-head">
         <div><p class="eyebrow">07 · FAQ</p><h2>Pytania o wersje i aktualizacje</h2></div>
@@ -722,13 +768,16 @@ qemu-system-x86_64 \
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer no-print">
     <div class="container footer-grid">
       <span>DevLabStudy · DevLabOS Vanguard</span>
       <nav class="footer-links" aria-label="Ekosystem DevLabStudy">
-        <a href="https://www.devlabstudy.ovh">DevLabStudy</a>
+        <a href="https://www.devlabstudy.ovh">Hub</a>
+        <a href="https://networks.devlabstudy.ovh">Networks</a>
         <a href="https://dinstall.devlabstudy.ovh">dinstall</a>
-        <a href="https://github.com/DevLabStudy/devlabos-vanguard">GitHub</a>
+        <a href="https://www.devlabstudy.ovh/updates.html">Status</a>
+        <a href="https://github.com/DevLabStudy/devlabos-vanguard" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.youtube.com/channel/UCisFPSU_Y8hznpqrcewcJAg" target="_blank" rel="noopener noreferrer">YouTube</a>
       </nav>
     </div>
   </footer>
@@ -855,6 +904,25 @@ qemu-system-x86_64 \
           const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
           document.documentElement.dataset.theme = next;
           try { localStorage.setItem("devlabos-theme", next); } catch (_) {}
+        });
+        document.querySelectorAll("pre.command-box").forEach((pre) => {
+          if (pre.closest(".ds-pre-wrap")) return;
+          const wrap = document.createElement("div");
+          wrap.className = "ds-pre-wrap";
+          pre.parentNode.insertBefore(wrap, pre);
+          wrap.appendChild(pre);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ds-code-copy";
+          btn.textContent = "Kopiuj";
+          btn.addEventListener("click", () => {
+            navigator.clipboard?.writeText((pre.innerText || "").trim()).then(() => {
+              btn.textContent = "Skopiowano!";
+              btn.classList.add("is-copied");
+              setTimeout(() => { btn.textContent = "Kopiuj"; btn.classList.remove("is-copied"); }, 1600);
+            });
+          });
+          wrap.appendChild(btn);
         });
   </script>
 </body>

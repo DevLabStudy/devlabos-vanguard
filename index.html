@@ -16,7 +16,7 @@
   <meta name="twitter:image" content="https://www.devlabstudy.ovh/assets/images/social-preview.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="design-system.css?v=6">
   <link rel="canonical" href="https://devlabos.devlabstudy.ovh/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
@@ -523,13 +523,13 @@
         <div class="os-shot-bar">
           <span id="osShotLabel">XFCE 4.18 · Adwaita-dark</span>
           <div class="os-shot-tabs" role="tablist" aria-label="Widok systemu">
-            <button type="button" class="os-shot-tab is-active" data-shot="assets/screen-desktop.png" data-label="XFCE 4.18 · Adwaita-dark">XFCE Desktop</button>
-            <button type="button" class="os-shot-tab" data-shot="assets/screen-installer.png" data-label="Calamares · Instalator Live">Calamares</button>
-            <button type="button" class="os-shot-tab" data-shot="assets/screen-boot.png" data-label="GRUB / Boot · Linux 6.1 LTS">Boot</button>
+            <button type="button" class="os-shot-tab is-active" role="tab" aria-selected="true" aria-controls="osShotImg" tabindex="0" data-shot="assets/screen-desktop.png" data-label="XFCE 4.18 · Adwaita-dark" data-alt="Zrzut ekranu DevLabOS Vanguard XFCE Dark">XFCE Desktop</button>
+            <button type="button" class="os-shot-tab" role="tab" aria-selected="false" aria-controls="osShotImg" tabindex="-1" data-shot="assets/screen-installer.png" data-label="Calamares · Instalator Live" data-alt="Zrzut ekranu instalatora Calamares w DevLabOS Vanguard">Calamares</button>
+            <button type="button" class="os-shot-tab" role="tab" aria-selected="false" aria-controls="osShotImg" tabindex="-1" data-shot="assets/screen-boot.png" data-label="GRUB / Boot · Linux 6.1 LTS" data-alt="Zrzut ekranu rozruchowego GRUB DevLabOS Vanguard">Boot</button>
           </div>
         </div>
         <div class="os-shot-stage">
-          <img id="osShotImg" src="assets/screen-desktop.png" alt="Zrzut ekranu DevLabOS Vanguard XFCE Dark">
+          <img id="osShotImg" src="assets/screen-desktop.png" width="374" height="206" fetchpriority="high" alt="Zrzut ekranu DevLabOS Vanguard XFCE Dark">
         </div>
       </div>
     </section>
@@ -785,9 +785,9 @@ qemu-system-x86_64 \
       </div>
       <div class="os-dock-actions">
         <a class="button small primary os-dock-mobile-cta" href="#download">ISO ↓</a>
-        <button class="button small os-dock-mobile-cta" id="osDockMenuBtn" type="button" aria-expanded="false">Menu ↑</button>
-        <button class="theme-button" id="theme-toggle" type="button" aria-label="Przełącz motyw" style="width:32px;height:32px;border-radius:4px">◐</button>
-        <button class="button small" id="osEcoBtn" type="button" aria-expanded="false">Ekosystem ↑</button>
+        <button class="button small os-dock-mobile-cta" id="osDockMenuBtn" type="button" aria-expanded="false" aria-controls="osDockLinks">Menu ↑</button>
+        <button class="theme-button" id="theme-toggle" type="button" aria-label="Przełącz motyw" aria-pressed="false" style="width:32px;height:32px;border-radius:4px">◐</button>
+        <button class="button small" id="osEcoBtn" type="button" aria-expanded="false" aria-controls="osEcoPop">Ekosystem ↑</button>
       </div>
     </nav>
   </div>
@@ -819,40 +819,84 @@ qemu-system-x86_64 \
           const btn = document.getElementById(id);
           if (btn) btn.addEventListener("click", () => copyFromButton(btn, shaCommand));
         });
-        document.querySelectorAll(".os-shot-tab").forEach((tab) => {
-          tab.addEventListener("click", () => {
-            document.querySelectorAll(".os-shot-tab").forEach((t) => t.classList.remove("is-active"));
-            tab.classList.add("is-active");
-            const img = document.getElementById("osShotImg");
-            const lbl = document.getElementById("osShotLabel");
-            if (img) img.src = tab.dataset.shot;
-            if (lbl) lbl.textContent = tab.dataset.label;
+        const shotTabs = Array.from(document.querySelectorAll(".os-shot-tab"));
+        const activateShotTab = (tab, moveFocus = false) => {
+          shotTabs.forEach((t) => {
+            const active = t === tab;
+            t.classList.toggle("is-active", active);
+            t.setAttribute("aria-selected", String(active));
+            t.tabIndex = active ? 0 : -1;
+          });
+          const img = document.getElementById("osShotImg");
+          const lbl = document.getElementById("osShotLabel");
+          if (img) {
+            img.src = tab.dataset.shot;
+            if (tab.dataset.alt) img.alt = tab.dataset.alt;
+          }
+          if (lbl) lbl.textContent = tab.dataset.label;
+          if (moveFocus) tab.focus();
+        };
+        shotTabs.forEach((tab, idx) => {
+          if (tab.dataset.shot) { const pre = new Image(); pre.src = tab.dataset.shot; }
+          tab.addEventListener("click", () => activateShotTab(tab, false));
+          tab.addEventListener("keydown", (e) => {
+            let next = null;
+            if (e.key === "ArrowRight") next = (idx + 1) % shotTabs.length;
+            else if (e.key === "ArrowLeft") next = (idx - 1 + shotTabs.length) % shotTabs.length;
+            else if (e.key === "Home") next = 0;
+            else if (e.key === "End") next = shotTabs.length - 1;
+            if (next !== null) {
+              e.preventDefault();
+              activateShotTab(shotTabs[next], true);
+            }
           });
         });
         const osEcoBtn = document.getElementById("osEcoBtn");
         const osEcoPop = document.getElementById("osEcoPop");
         const osDockMenuBtn = document.getElementById("osDockMenuBtn");
         const osDockLinks = document.getElementById("osDockLinks");
+        const closeMenus = (returnFocus = false) => {
+          if (osEcoPop && osEcoPop.classList.contains("open")) {
+            osEcoPop.classList.remove("open");
+            if (osEcoBtn) {
+              osEcoBtn.setAttribute("aria-expanded", "false");
+              if (returnFocus) osEcoBtn.focus();
+            }
+          }
+          if (osDockLinks && osDockLinks.classList.contains("open")) {
+            osDockLinks.classList.remove("open");
+            if (osDockMenuBtn) {
+              osDockMenuBtn.setAttribute("aria-expanded", "false");
+              if (returnFocus) osDockMenuBtn.focus();
+            }
+          }
+        };
         if (osEcoBtn && osEcoPop) {
           osEcoBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            const open = osEcoPop.classList.toggle("open");
-            osEcoBtn.setAttribute("aria-expanded", String(open));
-            if (osDockLinks) osDockLinks.classList.remove("open");
+            const wasOpen = osEcoPop.classList.contains("open");
+            closeMenus(false);
+            if (!wasOpen) {
+              osEcoPop.classList.add("open");
+              osEcoBtn.setAttribute("aria-expanded", "true");
+            }
           });
         }
         if (osDockMenuBtn && osDockLinks) {
           osDockMenuBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            const open = osDockLinks.classList.toggle("open");
-            osDockMenuBtn.setAttribute("aria-expanded", String(open));
-            if (osEcoPop) osEcoPop.classList.remove("open");
+            const wasOpen = osDockLinks.classList.contains("open");
+            closeMenus(false);
+            if (!wasOpen) {
+              osDockLinks.classList.add("open");
+              osDockMenuBtn.setAttribute("aria-expanded", "true");
+            }
           });
-          osDockLinks.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => osDockLinks.classList.remove("open")));
+          osDockLinks.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => closeMenus(false)));
         }
-        document.addEventListener("click", () => {
-          if (osEcoPop) osEcoPop.classList.remove("open");
-          if (osDockLinks) osDockLinks.classList.remove("open");
+        document.addEventListener("click", () => closeMenus(false));
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") closeMenus(true);
         });
 
         const manifestStatus = document.getElementById("manifest-status");
@@ -894,15 +938,19 @@ qemu-system-x86_64 \
             manifestStatus.querySelector("strong").textContent = "Status manifestu niedostępny";
             manifestCopy.textContent = "Nie udało się pobrać lub zweryfikować updates/manifest.json. ISO 1.0.0 pozostaje dostępne w Release.";
           });
-        const typedCmd = document.getElementById("typed-command");
-        if (typedCmd) typedCmd.textContent = "devlabos-update --check";
-
         const themeToggle = document.getElementById("theme-toggle");
-        themeToggle.addEventListener("click", () => {
-          const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-          document.documentElement.dataset.theme = next;
-          try { localStorage.setItem("devlabos-theme", next); } catch (_) {}
-        });
+        if (themeToggle) {
+          const syncThemeBtn = () => {
+            themeToggle.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "light"));
+          };
+          syncThemeBtn();
+          themeToggle.addEventListener("click", () => {
+            const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+            document.documentElement.dataset.theme = next;
+            syncThemeBtn();
+            try { localStorage.setItem("devlabos-theme", next); } catch (_) {}
+          });
+        }
         document.querySelectorAll("pre.command-box").forEach((pre) => {
           if (pre.closest(".ds-pre-wrap")) return;
           const wrap = document.createElement("div");

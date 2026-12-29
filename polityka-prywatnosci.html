@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Polityka prywatności strony DevLabOS Vanguard (devlabos.devlabstudy.ovh) — informacje o localStorage, manifeście OTA i braku śledzenia.">
-  <meta name="theme-color" content="#090B10">
+  <meta name="theme-color" content="#0A0B0E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -22,30 +22,20 @@
     } catch (_) {}
   </script>
   <style>
-    :root {
-      --bg: #0C0F14;
-      --surface: #12161E;
-      --surface-2: #181D27;
-      --text: #E6EAEF;
-      --muted: #8E98A8;
-      --line: rgba(255, 255, 255, 0.08);
-      --line-strong: rgba(255, 255, 255, 0.16);
-      --accent: #3898B8;
-      --accent-ink: #081318;
+    :root,
+    [data-theme="dark"] {
+      --accent: #60A5FA;
+      --accent-hover: #93C5FD;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --line-strong: var(--border-strong);
       --radius: 6px;
       --max: 860px;
     }
 
     html[data-theme="light"] {
-      --bg: #F5F6F8;
-      --surface: #FFFFFF;
-      --surface-2: #ECEFF4;
-      --text: #14181F;
-      --muted: #525C6B;
-      --line: rgba(0, 0, 0, 0.09);
-      --line-strong: rgba(0, 0, 0, 0.18);
-      --accent: #0E6D8C;
-      --accent-ink: #FFFFFF;
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-soft: rgba(29, 78, 216, 0.12);
     }
 
     *, *::before, *::after { box-sizing: border-box; }

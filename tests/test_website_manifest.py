@@ -13,7 +13,7 @@ class WebsiteManifestTests(unittest.TestCase):
     def test_manifest_status_and_failure_paths(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         script = html.split('        const manifestStatus = ', 1)[1].split(
-            '        const typedCmd = ', 1
+            '        const themeToggle = ', 1
         )[0]
         script = "const manifestStatus = " + script
         actual = json.loads((ROOT / "updates/manifest.json").read_text(encoding="utf-8"))

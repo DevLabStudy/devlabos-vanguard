@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://devlabos.devlabstudy.ovh/">
   <meta property="og:image" content="https://www.devlabstudy.ovh/assets/images/social-preview.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#090B10">
+  <meta name="theme-color" content="#0A0B0E">
   <meta name="twitter:title" content="DevLabOS Vanguard — Debian 12 dla homelabu">
   <meta name="twitter:description" content="ISO 1.0.0, kod/overlay 1.1, Linux 6.1 LTS, XFCE 4.18, Calamares i system aktualizacji DevLabOS.">
   <meta name="twitter:image" content="https://www.devlabstudy.ovh/assets/images/social-preview.webp">
@@ -31,43 +31,29 @@
     } catch (_) {}
   </script>
   <style>
-    :root {
-      --bg: #0C0F14;
-      --surface: #12161E;
-      --surface-2: #181D27;
-      --surface-image: #090C10;
-      --text: #E6EAEF;
-      --muted: #8E98A8;
-      --line: rgba(255, 255, 255, 0.08);
-      --line-strong: rgba(255, 255, 255, 0.16);
-      --accent: #3898B8;
-      --accent-strong: #3AA675;
-      --accent-ink: #081318;
-      --amber: #C78D32;
+    :root,
+    [data-theme="dark"] {
+      --accent: #60A5FA;
+      --accent-hover: #93C5FD;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --surface-image: #0A0B0E;
+      --line-strong: var(--border-strong);
+      --accent-strong: var(--status-ok);
+      --amber: var(--status-warn);
       --radius: 6px;
       --radius-lg: 6px;
-      --shadow: none;
       --max: 1180px;
     }
 
     html[data-theme="light"] {
-      --bg: #F5F6F8;
-      --surface: #FFFFFF;
-      --surface-2: #ECEFF4;
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-soft: rgba(29, 78, 216, 0.12);
       --surface-image: #FFFFFF;
-      --text: #14181F;
-      --muted: #525C6B;
-      --line: rgba(0, 0, 0, 0.09);
-      --line-strong: rgba(0, 0, 0, 0.18);
-      --accent: #0E6D8C;
-      --accent-strong: #167D50;
-      --accent-ink: #FFFFFF;
-      --amber: #A86812;
-      --shadow: none;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; scroll-padding-top: 28px; }
+    html { scroll-behavior: smooth; scroll-padding-top: 64px; }
     body {
       margin: 0;
       overflow-x: clip;
@@ -76,7 +62,6 @@
       font-family: "IBM Plex Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       line-height: 1.62;
       -webkit-font-smoothing: antialiased;
-      padding-bottom: 92px;
     }
     a { color: inherit; text-decoration: none; }
     img { max-width: 100%; height: auto; display: block; }
@@ -160,33 +145,43 @@
     }
     .os-shot-stage img { width: 100%; height: 100%; object-fit: cover; }
 
-    /* Floating Bottom Dock */
-    .os-dock-wrap {
-      position: fixed;
-      left: 50%;
-      bottom: max(14px, env(safe-area-inset-bottom));
-      transform: translateX(-50%);
-      z-index: 80;
-      width: min(calc(100% - 24px), 780px);
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 44px;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
-    .os-dock {
+    .topbar-inner {
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 8px 12px;
-      border: 1px solid var(--line-strong);
-      border-radius: 6px;
-      background: color-mix(in srgb, var(--surface) 92%, transparent);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      position: relative;
     }
-    .os-dock-links { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
+    .topbar-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      color: var(--text);
+    }
+    .topbar-brand span.sep { color: var(--text-dim); }
+    .topbar-brand span.sub { color: var(--accent); }
+    .os-dock-links { display: flex; align-items: center; gap: 2px; overflow-x: auto; }
     .os-dock-links a {
-      padding: 5px 9px;
+      padding: 4px 8px;
       border-radius: 4px;
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       color: var(--muted);
       white-space: nowrap;
     }
@@ -195,7 +190,7 @@
     .os-eco-pop {
       position: absolute;
       right: 0;
-      bottom: calc(100% + 8px);
+      top: calc(100% + 6px);
       width: 240px;
       padding: 8px;
       border: 1px solid var(--line-strong);
@@ -204,6 +199,7 @@
       display: none;
       flex-direction: column;
       gap: 3px;
+      z-index: 70;
     }
     .os-eco-pop.open { display: flex; }
     .os-eco-pop a {
@@ -228,11 +224,12 @@
         position: absolute;
         left: 0;
         right: 0;
-        bottom: calc(100% + 8px);
+        top: calc(100% + 6px);
         padding: 8px;
         border: 1px solid var(--line-strong);
         border-radius: 6px;
         background: var(--surface);
+        z-index: 70;
       }
       .os-dock-mobile-cta { display: inline-flex; }
     }
@@ -502,6 +499,31 @@
   </style>
 </head>
 <body>
+  <header class="topbar" id="osTopbar">
+    <nav class="container topbar-inner" aria-label="Nawigacja DevLabOS">
+      <a class="topbar-brand" href="#top">
+        <span>DevLabStudy</span><span class="sep">/</span><span class="sub">devlabos</span>
+      </a>
+      <div class="os-dock-links" id="osDockLinks">
+        <a href="#versions">Wersje</a>
+        <a href="#architecture">Stos</a>
+        <a href="#requirements">Sprzęt</a>
+        <a href="#download">ISO</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="os-dock-actions">
+        <a class="button small primary os-dock-mobile-cta" href="#download">ISO ↓</a>
+        <button class="button small os-dock-mobile-cta" id="osDockMenuBtn" type="button" aria-expanded="false" aria-controls="osDockLinks">Menu</button>
+        <button class="theme-button" id="theme-toggle" type="button" aria-label="Przełącz motyw" aria-pressed="false" style="width:30px;height:30px;border-radius:4px">◐</button>
+        <button class="button small" id="osEcoBtn" type="button" aria-expanded="false" aria-controls="osEcoPop">Ekosystem ▾</button>
+      </div>
+      <div class="os-eco-pop" id="osEcoPop" role="menu" aria-label="Ekosystem DevLabStudy">
+        <a href="https://www.devlabstudy.ovh" role="menuitem"><span>DevLabStudy.ovh</span><span>↗</span></a>
+        <a href="https://networks.devlabstudy.ovh" role="menuitem"><span>networks.devlabstudy.ovh</span><span>↗</span></a>
+        <a href="https://dinstall.devlabstudy.ovh" role="menuitem"><span>dinstall.devlabstudy.ovh</span><span>↗</span></a>
+      </div>
+    </nav>
+  </header>
 
   <main id="top" class="container">
     <section class="os-split-hero">
@@ -763,35 +785,6 @@ qemu-system-x86_64 \
       </nav>
     </div>
   </footer>
-
-  <div class="os-dock-wrap" id="osDock">
-    <div class="os-eco-pop" id="osEcoPop" role="menu" aria-label="Ekosystem DevLabStudy">
-      <a href="https://www.devlabstudy.ovh" role="menuitem"><span>DevLabStudy.ovh</span><span>↗</span></a>
-      <a href="https://networks.devlabstudy.ovh" role="menuitem"><span>networks.devlabstudy.ovh</span><span>↗</span></a>
-      <a href="https://dinstall.devlabstudy.ovh" role="menuitem"><span>dinstall.devlabstudy.ovh</span><span>↗</span></a>
-    </div>
-    <nav class="os-dock" aria-label="Nawigacja DevLabOS">
-      <a class="brand" href="#top" style="gap:8px;font-size:.86rem">
-        <span class="brand-mark" aria-hidden="true" style="width:26px;height:26px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line-strong);color:var(--accent);display:grid;place-items:center">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3.5L19.5 7.8V16.2L12 20.5L4.5 16.2V7.8L12 3.5Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M4.5 7.8L12 12L19.5 7.8" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><line x1="12" y1="12" x2="12" y2="20.5" stroke="#3AA675" stroke-width="2.2" stroke-linecap="round"/></svg>
-        </span>
-        <span>DevLabOS</span>
-      </a>
-      <div class="os-dock-links" id="osDockLinks">
-        <a href="#versions">Wersje</a>
-        <a href="#architecture">Stos</a>
-        <a href="#requirements">Sprzęt</a>
-        <a href="#download">ISO</a>
-        <a href="#faq">FAQ</a>
-      </div>
-      <div class="os-dock-actions">
-        <a class="button small primary os-dock-mobile-cta" href="#download">ISO ↓</a>
-        <button class="button small os-dock-mobile-cta" id="osDockMenuBtn" type="button" aria-expanded="false" aria-controls="osDockLinks">Menu ↑</button>
-        <button class="theme-button" id="theme-toggle" type="button" aria-label="Przełącz motyw" aria-pressed="false" style="width:32px;height:32px;border-radius:4px">◐</button>
-        <button class="button small" id="osEcoBtn" type="button" aria-expanded="false" aria-controls="osEcoPop">Ekosystem ↑</button>
-      </div>
-    </nav>
-  </div>
 
   <script>
         const setCopyFeedback = (btn, label, ok) => {

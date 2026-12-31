@@ -588,7 +588,7 @@
             <div><dt>Czym jest</dt><dd>Tag repozytorium z updaterem i plikami integracyjnymi</dd></div>
             <div><dt>Zawartość</dt><dd>Updater GTK 3 + CLI, plik XFCE, autostart notyfikatora, <code>/etc/devlabos-release</code></dd></div>
             <div><dt>Bezpieczeństwo</dt><dd>Manifest HTTPS, obowiązkowy URL łatki i SHA256, prywatny katalog pobierania; wersja zmienia się dopiero po sukcesie</dd></div>
-            <div><dt>Manifest OTA</dt><dd>nadal 1.0 — brak łatki .deb dla v1.1</dd></div>
+            <div><dt>Manifest OTA</dt><dd>wskazuje 1.1 — brak łatki .deb (<code>patch_deb_url</code> / SHA256)</dd></div>
             <div><dt>Nowy obraz?</dt><dd>Nie — wymaga osobnego builda i Release</dd></div>
           </dl>
           <div class="actions"><a class="button" href="https://github.com/DevLabStudy/devlabos-vanguard/tree/v1.1">Kod i overlay v1.1 ↗</a></div>
@@ -768,7 +768,7 @@ qemu-system-x86_64 \
       </div>
       <div class="faq">
         <details><summary>Czy DevLabOS 1.1 jest już dostępny jako ISO?</summary><p>Nie. ISO v1.0.0 jest jedynym opublikowanym obrazem. Tag v1.1 dotyczy kodu/overlayu i narzędzia aktualizacji.</p></details>
-        <details><summary>Czy v1.1 oznacza, że OTA aktualizuje istniejący ISO?</summary><p>Nie. Manifest nadal wskazuje 1.0 i nie zawiera patch_deb_url ani SHA256. Updater poprawnie odmawia traktowania wydania źródeł jako łatki.</p></details>
+        <details><summary>Czy v1.1 oznacza, że OTA aktualizuje istniejący ISO?</summary><p>Nie. Manifest wskazuje wydanie 1.1, ale nie zawiera jeszcze <code>patch_deb_url</code> ani SHA256. Updater poprawnie odmawia instalacji bez paczki <code>.deb</code> i sumy kontrolnej.</p></details>
         <details><summary>Czy dinstall jest instalowany automatycznie?</summary><p>W przyszłym obrazie ISO 1.1 tak: skrypt <code>scripts/build-iso.sh</code> pobiera <code>dinstall_amd64.deb</code> i umieszcza go w <code>config/packages.chroot</code>, więc <code>live-build</code> instaluje go w obrazie. Sam updater <code>devlabos-update</code> sprawdza obecność <code>dinstall</code> i pomija krok, jeśli polecenia nie ma.</p></details>
         <details><summary>Czy mogę odbudować ISO z tego repozytorium?</summary><p>Tak. Repozytorium zawiera konfigurację <code>live-build</code> (<code>auto/config</code>, listę pakietów i pliki overlay), skrypt <code>scripts/build-iso.sh</code> oraz workflow GitHub Actions. Gotowy obraz ISO 1.1 nie został jeszcze opublikowany w Release.</p></details>
       </div>

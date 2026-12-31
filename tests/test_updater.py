@@ -228,10 +228,72 @@ class UpdaterTests(unittest.TestCase):
         with patch.object(updater, "RELEASE_FILE", str(self.release_file)), \
              patch.object(updater, "download_file", side_effect=download), \
              patch.object(updater, "run_privileged_script", side_effect=run), \
-             patch.object(updater.shutil, "which", side_effect=lambda name: str(dinstall) if name == "dinstall" else None):
+             patch.object(updater.shutil, "which", side_effect=lambda name, path=None: str(dinstall) if name == "dinstall" else None):
             updater.perform_update(self.manifest, self.local)
         self.assertIn('VERSION="1.1"', self.release_file.read_text())
-        self.assertEqual(observed_modes, [0o755, 0o644])
+        self.assertEqual(observed_modes, [0o700, 0o644])
+
+    def test_fetch_json_blocks_https_downgrade_and_oversized_response(self):
+        import io
+        import urllib.request
+
+        class FakeResponse(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        handler = updater._NoHttpsDowngradeRedirectHandler()
+        req = urllib.request.Request("https://example.org/manifest.json")
+        with self.assertRaisesRegex(urllib.error.URLError, "HTTPS"):
+            handler.redirect_request(req, None, 302, "Found", {}, "http://example.org/manifest.json")
+
+        with patch.object(updater, "_open_url", side_effect=urllib.error.URLError("HTTPS")):
+            with self.assertRaisesRegex(urllib.error.URLError, "HTTPS"):
+                updater.fetch_json("https://example.org/manifest.json")
+
+        oversized = b"x" * (updater.MAX_MANIFEST_BYTES + 10)
+        with patch.object(updater, "_open_url", return_value=FakeResponse(oversized)):
+            with self.assertRaisesRegex(ValueError, "rozmiar"):
+                updater.fetch_json("https://example.org/manifest.json")
+
+    def test_is_live_session_blocks_notify_and_perform_update(self):
+        live_dir = Path(self.tmp.name) / "live-medium"
+        live_dir.mkdir()
+        cmdline = Path(self.tmp.name) / "cmdline"
+        cmdline.write_text("BOOT_IMAGE=/live/vmlinuz boot=live components\n", encoding="utf-8")
+
+        orig_exists = updater.os.path.exists
+        with patch.object(
+            updater.os.path,
+            "exists",
+            side_effect=lambda p: True if p == "/run/live/medium" else orig_exists(p),
+        ):
+            self.assertTrue(updater.is_live_session())
+
+        with patch.object(updater.os.path, "exists", return_value=False), \
+             patch("builtins.open", return_value=cmdline.open("r", encoding="utf-8")):
+            self.assertTrue(updater.is_live_session())
+
+        with patch.object(updater, "is_live_session", return_value=True), \
+             patch.object(updater, "fetch_manifest") as fetch_m, \
+             patch.object(updater, "run_privileged_script") as run:
+            self.assertEqual(updater.cmd_notify(), 0)
+            fetch_m.assert_not_called()
+            with self.assertRaisesRegex(RuntimeError, "Live"):
+                updater.perform_update(self.manifest, self.local)
+            run.assert_not_called()
+
+    def test_read_local_release_requires_version_file(self):
+        with patch.object(updater, "RELEASE_FILE", str(self.release_file)):
+            info = updater.read_local_release()
+        self.assertEqual(info["VERSION"], "1.0")
+
+        missing = Path(self.tmp.name) / "missing-release"
+        with patch.object(updater, "RELEASE_FILE", str(missing)):
+            with self.assertRaisesRegex(RuntimeError, "Brak pliku wersji"):
+                updater.read_local_release()
 
 
 if __name__ == "__main__":

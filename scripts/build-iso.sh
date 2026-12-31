@@ -62,6 +62,7 @@ if [[ "${ACTUAL_SHA256}" != "${DINSTALL_EXPECTED_SHA256}" ]]; then
     exit 1
 fi
 
+rm -f "${PKG_DIR}"/dinstall*.deb
 install -m 0644 "${TMP_DIR}/${DINSTALL_DEB}" "${PKG_DIR}/${DINSTALL_DEB}"
 chmod 0755 "${REPO_ROOT}/auto/config" "${REPO_ROOT}/config/includes.chroot/usr/local/bin/devlabos-update"
 
@@ -84,7 +85,10 @@ lb clean --purge
 lb config
 lb build
 
-BUILT_ISO="$(find "${REPO_ROOT}" -maxdepth 1 -type f -name '*.iso' | head -n 1)"
+BUILT_ISO="${REPO_ROOT}/live-image-amd64.hybrid.iso"
+if [[ ! -f "${BUILT_ISO}" ]]; then
+    BUILT_ISO="$(find "${REPO_ROOT}" -maxdepth 1 -type f -name '*.iso' | head -n 1)"
+fi
 if [[ -z "${BUILT_ISO}" ]]; then
     echo "Error: no ISO file produced by lb build." >&2
     exit 1

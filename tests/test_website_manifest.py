@@ -18,7 +18,7 @@ class WebsiteManifestTests(unittest.TestCase):
         script = "const manifestStatus = " + script
         actual = json.loads((ROOT / "updates/manifest.json").read_text(encoding="utf-8"))
         cases = [
-            (actual, "nie wskazuje nowszej"),
+            (actual, "łatka OTA nie jest dostępna"),
             ({"latest_version": "1.0.0", "releases": [{"version": "1.0.0"}]}, "nie wskazuje nowszej"),
             ({"latest_version": "1.1", "releases": [{"version": "1.1"}]}, "łatka OTA nie jest dostępna"),
             ({"latest_version": "1.1", "releases": [{"version": "1.1", "patch_deb_url": "https://example.org/a.deb", "patch_sha256": "a" * 64}]}, "wskazuje łatkę"),

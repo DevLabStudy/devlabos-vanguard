@@ -22,6 +22,19 @@ import urllib.request
 RELEASE_FILE = "/etc/devlabos-release"
 MANIFEST_URL = "https://devlabos.devlabstudy.ovh/updates/manifest.json"
 UPDATER_VERSION = "1.1"
+MAX_MANIFEST_BYTES = 1024 * 1024  # 1 MiB
+TRUSTED_BIN_PATH = "/usr/local/bin:/usr/bin:/bin"
+
+
+def is_live_session():
+    """Sprawdza, czy system został uruchomiony w trybie Live (live-boot)."""
+    if os.path.exists("/run/live/medium"):
+        return True
+    try:
+        with open("/proc/cmdline", "r", encoding="utf-8") as fh:
+            return "boot=live" in fh.read().split()
+    except OSError:
+        return False
 
 
 def parse_version(ver_str):
@@ -38,12 +51,11 @@ def read_local_release():
     """Odczytuje bieżące informacje o wersji z /etc/devlabos-release."""
     info = {
         "NAME": "DevLabOS",
-        "VERSION": "1.0",
         "CODENAME": "Vanguard",
         "BUILD_CHANNEL": "stable",
     }
-    if not os.path.exists(RELEASE_FILE):
-        return info
+    if not os.path.isfile(RELEASE_FILE):
+        raise RuntimeError(f"Brak pliku wersji {RELEASE_FILE}.")
     with open(RELEASE_FILE, "r", encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
@@ -51,6 +63,8 @@ def read_local_release():
                 continue
             key, val = line.split("=", 1)
             info[key.strip()] = val.strip().strip('"').strip("'")
+    if not info.get("VERSION"):
+        raise RuntimeError(f"Brak pola VERSION w {RELEASE_FILE}.")
     return info
 
 
@@ -78,8 +92,11 @@ def fetch_json(url, timeout=10):
         url,
         headers={"User-Agent": f"DevLabOS-OTA-Updater/{UPDATER_VERSION}"},
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    with _open_url(req, timeout=timeout) as resp:
+        raw = resp.read(MAX_MANIFEST_BYTES + 1)
+        if len(raw) > MAX_MANIFEST_BYTES:
+            raise ValueError("Manifest OTA przekracza dopuszczalny rozmiar.")
+        return json.loads(raw.decode("utf-8"))
 
 
 def fetch_manifest():
@@ -160,7 +177,7 @@ def run_privileged_script(script_body, use_pkexec=False, log_cb=None):
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write("#!/usr/bin/env bash\nset -euo pipefail\n")
             fh.write(script_body)
-        os.chmod(script_path, 0o755)
+        os.chmod(script_path, 0o700)
         if os.geteuid() == 0:
             cmd = [script_path]
         elif use_pkexec:
@@ -194,6 +211,8 @@ def run_privileged_script(script_body, use_pkexec=False, log_cb=None):
 
 def perform_update(manifest, local_info, use_pkexec=False, log_cb=None):
     """Wykonuje pełną aktualizację: apt-get, dinstall oraz opcjonalną łatkę OTA .deb."""
+    if is_live_session():
+        raise RuntimeError("Aktualizacja systemu jest niedostępna w sesji Live. Zainstaluj DevLabOS na dysku.")
     log = log_cb or print
     target_rel = validate_manifest(manifest)
     latest = manifest["latest_version"]
@@ -217,13 +236,15 @@ def perform_update(manifest, local_info, use_pkexec=False, log_cb=None):
 
     commands = [
         "echo '[1/3] Aktualizacja pakietów bazowych Debian 12...'",
-        "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y",
+        "apt-get update </dev/null && DEBIAN_FRONTEND=noninteractive apt-get upgrade --with-new-pkgs -y "
+        "-o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold' </dev/null",
     ]
 
-    if shutil.which("dinstall"):
+    dinstall_bin = shutil.which("dinstall", path=TRUSTED_BIN_PATH)
+    if dinstall_bin:
         commands.append("echo '[2/3] Aktualizacja narzędzia dinstall...'")
         commands.append(
-            "if ! dinstall --update; then "
+            f"if ! {shlex.quote(dinstall_bin)} --update </dev/null; then "
             "echo 'OSTRZEŻENIE: aktualizacja dinstall nie powiodła się — kontynuowanie aktualizacji systemu.'; "
             "fi"
         )
@@ -231,16 +252,24 @@ def perform_update(manifest, local_info, use_pkexec=False, log_cb=None):
         commands.append("echo '[2/3] dinstall nie jest zainstalowany — pomijanie.'")
 
     with tempfile.TemporaryDirectory(prefix="devlabos-update-") as temp_dir:
-        os.chmod(temp_dir, 0o755)
         if has_ota:
             deb_path = os.path.join(temp_dir, f"devlabos-patch-{latest}.deb")
+            expected_sha = target_rel["patch_sha256"].lower()
             log(f"[3/3] Pobieranie łatki OTA {latest} z {target_rel['patch_deb_url']}...")
             download_file(target_rel["patch_deb_url"], deb_path)
-            os.chmod(deb_path, 0o644)
-            if not verify_sha256(deb_path, target_rel["patch_sha256"]):
+            if not verify_sha256(deb_path, expected_sha):
                 raise RuntimeError("Błąd weryfikacji SHA256 pobranej paczki .deb!")
-            commands.append(f"echo '[3/3] Instalacja łatki DevLabOS {latest}...'")
-            commands.append(f"DEBIAN_FRONTEND=noninteractive apt-get install -y {shlex.quote(deb_path)}")
+            commands.extend([
+                f"echo '[3/3] Weryfikacja i instalacja łatki DevLabOS {latest}...'",
+                'if [ "$(id -u)" -eq 0 ] && [ -d /run ]; then '
+                'ROOT_STAGE="$(mktemp -d /run/devlabos-ota-XXXXXX)"; '
+                'else ROOT_STAGE="$(mktemp -d)"; fi',
+                'trap \'rm -rf "$ROOT_STAGE"\' EXIT',
+                'chmod 0755 "$ROOT_STAGE"',
+                f'install -m 0644 {shlex.quote(deb_path)} "$ROOT_STAGE/patch.deb"',
+                f'printf "%s  %s\\n" {shlex.quote(expected_sha)} "$ROOT_STAGE/patch.deb" | sha256sum -c -',
+                'DEBIAN_FRONTEND=noninteractive apt-get install -y "$ROOT_STAGE/patch.deb" </dev/null',
+            ])
             expression = f's/^VERSION=.*/VERSION="{latest}"/'
             commands.append(f"sed -i {shlex.quote(expression)} {shlex.quote(RELEASE_FILE)}")
         else:
@@ -270,6 +299,8 @@ def cmd_check():
 
 def cmd_notify():
     """Sprawdza aktualizacje w tle i wysyła powiadomienie pulpitowe notify-send."""
+    if is_live_session():
+        return 0
     try:
         local = read_local_release()
         manifest, _ = fetch_manifest()
@@ -351,13 +382,20 @@ def launch_gui():
     retry_btn = Gtk.Button(label="Ponów")
     retry_btn.set_no_show_all(True)
     close_btn = Gtk.Button(label="Zamknij")
-    close_btn.connect("clicked", lambda *_: Gtk.main_quit())
     btn_box.pack_end(close_btn, False, False, 0)
     btn_box.pack_end(update_btn, False, False, 0)
     btn_box.pack_end(retry_btn, False, False, 0)
     vbox.pack_start(btn_box, False, False, 0)
 
-    state = {"manifest": None}
+    state = {"manifest": None, "updating": False}
+
+    def on_close_request(*_args):
+        if state["updating"]:
+            return True
+        Gtk.main_quit()
+        return False
+
+    close_btn.connect("clicked", lambda *_: on_close_request())
 
     def append_log(msg):
         def _append():
@@ -380,10 +418,24 @@ def launch_gui():
                 text = f"Dostępna nowa wersja: {latest} (źródło: {src})"
             else:
                 text = f"System jest aktualny ({local['VERSION']}). Możesz zaktualizować pakiety Debian/dinstall."
-            GLib.idle_add(lambda: (status_lbl.set_text(text), retry_btn.hide(), update_btn.set_sensitive(True)))
+
+            def _on_check_ok():
+                status_lbl.set_text(text)
+                retry_btn.hide()
+                update_btn.set_sensitive(True)
+                return False
+
+            GLib.idle_add(_on_check_ok)
         except Exception as exc:
             message = f"Błąd sprawdzania: {exc}"
-            GLib.idle_add(lambda: (status_lbl.set_text(message), retry_btn.show(), update_btn.set_sensitive(False)))
+
+            def _on_check_err():
+                status_lbl.set_text(message)
+                retry_btn.show()
+                update_btn.set_sensitive(False)
+                return False
+
+            GLib.idle_add(_on_check_err)
 
     def on_retry_clicked(_btn):
         retry_btn.hide()
@@ -394,21 +446,38 @@ def launch_gui():
     retry_btn.connect("clicked", on_retry_clicked)
 
     def on_update_clicked(_btn):
+        state["updating"] = True
         update_btn.set_sensitive(False)
+        close_btn.set_sensitive(False)
         status_lbl.set_text("Trwa aktualizacja systemu...")
 
         def run_worker():
             try:
                 perform_update(state["manifest"], local, use_pkexec=True, log_cb=append_log)
-                GLib.idle_add(lambda: status_lbl.set_text("Aktualizacja zakończona pomyślnie!"))
+
+                def _on_update_ok():
+                    state["updating"] = False
+                    close_btn.set_sensitive(True)
+                    status_lbl.set_text("Aktualizacja zakończona pomyślnie!")
+                    return False
+
+                GLib.idle_add(_on_update_ok)
             except Exception as exc:
                 append_log(f"BŁĄD: {exc}")
-                GLib.idle_add(lambda: (status_lbl.set_text("Aktualizacja nie powiodła się."), update_btn.set_sensitive(True)))
+
+                def _on_update_err():
+                    state["updating"] = False
+                    close_btn.set_sensitive(True)
+                    status_lbl.set_text("Aktualizacja nie powiodła się.")
+                    update_btn.set_sensitive(True)
+                    return False
+
+                GLib.idle_add(_on_update_err)
 
         threading.Thread(target=run_worker, daemon=True).start()
 
     update_btn.connect("clicked", on_update_clicked)
-    win.connect("destroy", Gtk.main_quit)
+    win.connect("delete-event", on_close_request)
     win.show_all()
     threading.Thread(target=check_worker, daemon=True).start()
     Gtk.main()

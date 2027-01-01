@@ -47,7 +47,7 @@ class UpdaterTests(unittest.TestCase):
     def test_rejects_missing_patch_or_checksum_before_privileged_operations(self):
         cases = [
             {"latest_version": "1.1", "releases": []},
-            {"latest_version": "1.1", "releases": [{"version": "1.1", "patch_deb_url": "https://example.org/a.deb"}]},
+            {"latest_version": "1.1", "latest_ota_version": "1.1", "releases": [{"version": "1.1", "patch_deb_url": "https://example.org/a.deb"}]},
             {"latest_version": "1.1;invalid", "releases": []},
         ]
         with patch.object(updater, "RELEASE_FILE", str(self.release_file)), \
@@ -126,9 +126,30 @@ class UpdaterTests(unittest.TestCase):
     def test_manifest_without_patch_is_not_announced_as_available(self):
         data = {"latest_version": "1.1", "releases": [{"version": "1.1", "patch_deb_url": "", "patch_sha256": ""}]}
         with patch.object(updater, "fetch_manifest", return_value=(data, "manifest")), \
-             patch.object(updater, "read_local_release", return_value={"NAME": "DevLabOS", "VERSION": "1.0", "CODENAME": "Vanguard"}):
-            with self.assertRaisesRegex(RuntimeError, "nie opublikowano"):
-                updater.cmd_check()
+             patch.object(updater, "read_local_release", return_value={"NAME": "DevLabOS", "VERSION": "1.0", "CODENAME": "Vanguard"}), \
+             patch("builtins.print") as print_output:
+            self.assertEqual(updater.cmd_check(), 0)
+        output = " ".join(str(call) for call in print_output.call_args_list)
+        self.assertIn("Brak łatki OTA", output)
+
+    def test_missing_ota_patch_still_runs_standard_package_updates(self):
+        manifest = {
+            "latest_version": "1.1",
+            "latest_ota_version": "1.1",
+            "releases": [{"version": "1.1", "patch_deb_url": "", "patch_sha256": ""}],
+        }
+        with patch.object(updater, "RELEASE_FILE", str(self.release_file)), \
+             patch.object(updater, "run_privileged_script", return_value=0) as run, \
+             patch.object(updater, "download_file") as download, \
+             patch.object(updater.shutil, "which", return_value=None):
+            updater.perform_update(manifest, self.local)
+        download.assert_not_called()
+        script = run.call_args.args[0]
+        self.assertIn("apt-get update", script)
+        self.assertIn("apt-get upgrade", script)
+        self.assertIn("Brak nowej łatki OTA", script)
+        self.assertNotIn("apt-get install -y \"$ROOT_STAGE/patch.deb\"", script)
+        self.assertIn('VERSION="1.0"', self.release_file.read_text())
 
     def test_download_failure_stops_before_privileged_operations(self):
         with patch.object(updater, "RELEASE_FILE", str(self.release_file)), \
@@ -182,6 +203,30 @@ class UpdaterTests(unittest.TestCase):
         try:
             dest = Path(self.tmp.name) / "trunc.deb"
             with self.assertRaisesRegex(RuntimeError, "przerwane"):
+                updater.download_file(f"http://127.0.0.1:{port}/patch.deb", dest)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_download_rejects_declared_patch_over_size_limit(self):
+        import http.server, socketserver, threading
+
+        class OversizedHandler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Length", str(updater.MAX_PATCH_BYTES + 1))
+                self.end_headers()
+
+        srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), OversizedHandler)
+        thread = threading.Thread(target=srv.serve_forever, daemon=True)
+        thread.start()
+        try:
+            port = srv.server_address[1]
+            dest = Path(self.tmp.name) / "oversized.deb"
+            with self.assertRaisesRegex(RuntimeError, "przekracza limit"):
                 updater.download_file(f"http://127.0.0.1:{port}/patch.deb", dest)
         finally:
             srv.shutdown()

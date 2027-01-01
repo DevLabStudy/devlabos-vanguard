@@ -7,7 +7,7 @@
 
 **DevLabOS** is an independent Linux distribution project by DevLabStudy. Version **1.0 Vanguard** is based on Debian 12 Bookworm and is designed around a lightweight XFCE desktop, a straightforward Calamares installer, and a clean starting point for everyday use, homelab work, and development.
 
-> **Release status:** v1.1 is a source release of the website, updater, and system overlay. The available ISO remains **1.0 Vanguard**, published with its checksum in [the organization's v1.0.0 release](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0). No v1.1 ISO or OTA patch is published yet; the OTA manifest continues to advertise 1.0. The repository includes the `live-build` configuration (`auto/config`, package list, and overlay files), `scripts/build-iso.sh`, and the GitHub Actions workflow; the ISO 1.1 image still has to be built, tested, and published in a Release.
+> **Release status:** v1.1 is a source release of the website, updater, and system overlay. The available ISO remains **1.0 Vanguard**, published with its checksum in [the organization's v1.0.0 release](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0). The OTA manifest reports `latest_version: "1.1"` as the newest source/system state and `latest_ota_version: "1.0"` as the newest installable patch state; no v1.1 ISO or OTA patch is published yet. The repository includes the `live-build` configuration (`auto/config`, package list, and overlay files), `scripts/build-iso.sh`, and the GitHub Actions workflow; the ISO 1.1 image still has to be built, tested, and published in a Release.
 
 Version 1.1 contains the GTK 3 updater and CLI modes (`--check`, `--cli`,
 `--notify`, `--version`), an XFCE desktop launcher, login autostart for the
@@ -171,9 +171,9 @@ The MIT license in [`LICENSE`](LICENSE) applies to the original website source a
 3. Po autoryzacji (`pkexec` w GUI / `sudo` w CLI) wykonuje:
    - `apt-get update && apt-get upgrade -y`
    - `dinstall --update` (jeśli `dinstall` jest zainstalowany)
-   - Jeśli w manifeście jest wyższa wersja punktowa, wymaga adresu paczki `.deb` i poprawnej sumy SHA256. Pobiera ją do prywatnego katalogu tymczasowego, weryfikuje, instaluje przez APT i dopiero po powodzeniu aktualizuje `VERSION` w `/etc/devlabos-release`. Brak paczki lub sumy przerywa operację bez zmiany wersji.
+   - Jeśli `latest_ota_version` wskazuje wyższą wersję punktową z publicznym adresem paczki `.deb` i poprawną sumą SHA256, updater pobiera ją do prywatnego katalogu tymczasowego, weryfikuje i instaluje przez APT, a dopiero po powodzeniu aktualizuje `VERSION` w `/etc/devlabos-release`. Brak pakietu OTA nie przerywa standardowej aktualizacji pakietów Debian i dinstall.
 
-Wersja `1.1` w `config/includes.chroot/etc/devlabos-release` dotyczy przyszłego obrazu z tym overlayem; sama zmiana kodu ani tag nie aktualizuje istniejących instalacji. Manifest pozostaje przy `1.0`, dopóki rzeczywista łatka OTA nie zostanie przygotowana i opublikowana.
+Wersja `1.1` w `config/includes.chroot/etc/devlabos-release` dotyczy przyszłego obrazu z tym overlayem; sama zmiana kodu ani tag nie aktualizuje istniejących instalacji. Manifest dzieli `"latest_version": "1.1"` (najnowszy stan źródłowy/systemowy) od `"latest_ota_version": "1.0"` (najnowsza instalowalna łatka). Brak łatki OTA dla wersji 1.1 nie blokuje aktualizacji pakietów Debian i narzędzia dinstall.
 Wersję samego narzędzia można sprawdzić poleceniem `devlabos-update --version`.
 
 Testy aktualizatora (bez instalowania pakietów lub uprawnień administratora):
@@ -185,11 +185,12 @@ python3 -m unittest discover -s tests -v
 ### Jak wydać kolejną aktualizację punktową (np. `1.0.1`)
 1. Zbuduj paczkę `.deb` zawierającą łatkę (np. doinstalowującą `policykit-1-gnome`, `gdebi` oraz konfigurującą grupę `sudo` w istniejących instalacjach) i wgraj ją do GitHub Releases.
 2. Oblicz sumę kontrolną paczki: `sha256sum devlabos-patch-1.0.1.deb`.
-3. Zaktualizuj `updates/manifest.json`: ustaw `"latest_version": "1.0.1"` i dodaj wpis w tablicy `"releases"` z polami `"patch_deb_url"` oraz `"patch_sha256"`.
+3. Zaktualizuj `updates/manifest.json`: ustaw `"latest_version": "1.0.1"` i `"latest_ota_version": "1.0.1"` i dodaj wpis w tablicy `"releases"` z polami `"patch_deb_url"` oraz `"patch_sha256"`.
 4. Wypchnij zmiany na `main` — strona oraz manifest OTA opublikują się automatycznie, a użytkownicy otrzymają powiadomienie przez `devlabos-update --notify`.
 
-Manifest musi być obiektem JSON z numerycznym `latest_version` (np. `1.0.1`)
-oraz tablicą `releases` zawierającą dokładnie jeden wpis o tej samej wartości
-`version`. Aktualna wersja bez łatki może mieć puste pola `patch_deb_url` i
+Manifest musi być obiektem JSON z numerycznym `latest_version` (np. `1.1`)
+i numerycznym `latest_ota_version` (np. `1.0.1`) oraz tablicą `releases`
+zawierającą dokładnie jeden wpis o tej samej wartości co `latest_ota_version`.
+Aktualna wersja bez łatki może mieć puste pola `patch_deb_url` i
 `patch_sha256`; publikowana łatka wymaga adresu HTTPS i 64 znaków SHA-256.
 Suma musi odpowiadać rzeczywistemu plikowi `.deb`, a nie obrazowi ISO.

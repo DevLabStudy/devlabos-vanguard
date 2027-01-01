@@ -1,5 +1,6 @@
 {
   "latest_version": "1.1",
+  "latest_ota_version": "1.0",
   "codename": "Vanguard",
   "channel": "stable",
   "releases": [

@@ -23,6 +23,7 @@ RELEASE_FILE = "/etc/devlabos-release"
 MANIFEST_URL = "https://devlabos.devlabstudy.ovh/updates/manifest.json"
 UPDATER_VERSION = "1.1"
 MAX_MANIFEST_BYTES = 1024 * 1024  # 1 MiB
+MAX_PATCH_BYTES = 256 * 1024 * 1024  # 256 MiB
 TRUSTED_BIN_PATH = "/usr/local/bin:/usr/bin:/bin"
 
 
@@ -114,12 +115,14 @@ def validate_manifest(manifest):
         raise ValueError("Manifest OTA musi być obiektem JSON.")
     latest = manifest.get("latest_version")
     parse_version(latest)
+    ota_version = manifest.get("latest_ota_version", latest)
+    parse_version(ota_version)
     releases = manifest.get("releases")
     if not isinstance(releases, list) or not all(isinstance(item, dict) for item in releases):
         raise ValueError("Manifest OTA musi zawierać listę wydań.")
-    matches = [item for item in releases if item.get("version") == latest]
+    matches = [item for item in releases if item.get("version") == ota_version]
     if len(matches) != 1:
-        raise ValueError("Manifest OTA musi zawierać dokładnie jeden wpis najnowszej wersji.")
+        raise ValueError("Manifest OTA musi zawierać dokładnie jeden wpis najnowszej instalowalnej wersji OTA.")
     release = matches[0]
     url = release.get("patch_deb_url", "")
     digest = release.get("patch_sha256", "")
@@ -147,27 +150,42 @@ def download_file(url, dest_path):
     """Pobiera plik z podanego URL do wskazanej ścieżki i sprawdza Content-Length."""
     os.makedirs(os.path.dirname(dest_path), exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": f"DevLabOS-OTA-Updater/{UPDATER_VERSION}"})
-    with _open_url(req, timeout=60) as resp, open(dest_path, "wb") as out:
-        raw_len = resp.headers.get("Content-Length")
-        expected_len = None
-        if raw_len is not None:
-            try:
-                parsed = int(raw_len.strip())
-                if parsed > 0:
-                    expected_len = parsed
-            except ValueError:
-                expected_len = None
-        downloaded = 0
-        while True:
-            chunk = resp.read(65536)
-            if not chunk:
-                break
-            out.write(chunk)
-            downloaded += len(chunk)
-        if expected_len is not None and downloaded != expected_len:
-            raise RuntimeError(
-                f"Pobieranie zostało przerwane (pobrano {downloaded} z {expected_len} bajtów)."
-            )
+    try:
+        with _open_url(req, timeout=60) as resp, open(dest_path, "wb") as out:
+            raw_len = resp.headers.get("Content-Length")
+            expected_len = None
+            if raw_len is not None:
+                try:
+                    parsed = int(raw_len.strip())
+                    if parsed > 0:
+                        expected_len = parsed
+                except ValueError:
+                    expected_len = None
+            if expected_len is not None and expected_len > MAX_PATCH_BYTES:
+                raise RuntimeError(
+                    f"Paczka OTA przekracza limit {MAX_PATCH_BYTES} bajtów "
+                    f"(zadeklarowano {expected_len} bajtów)."
+                )
+            downloaded = 0
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                if downloaded + len(chunk) > MAX_PATCH_BYTES:
+                    raise RuntimeError(
+                        f"Pobranie przerwane: paczka OTA przekracza limit "
+                        f"{MAX_PATCH_BYTES} bajtów."
+                    )
+                out.write(chunk)
+                downloaded += len(chunk)
+            if expected_len is not None and downloaded != expected_len:
+                raise RuntimeError(
+                    f"Pobieranie zostało przerwane (pobrano {downloaded} z {expected_len} bajtów)."
+                )
+    except (OSError, RuntimeError, urllib.error.URLError):
+        if os.path.exists(dest_path):
+            os.remove(dest_path)
+        raise
 
 
 def run_privileged_script(script_body, use_pkexec=False, log_cb=None):
@@ -215,24 +233,17 @@ def perform_update(manifest, local_info, use_pkexec=False, log_cb=None):
         raise RuntimeError("Aktualizacja systemu jest niedostępna w sesji Live. Zainstaluj DevLabOS na dysku.")
     log = log_cb or print
     target_rel = validate_manifest(manifest)
-    latest = manifest["latest_version"]
     current = local_info["VERSION"]
-    if not isinstance(latest, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", latest):
-        raise ValueError("Niepoprawny numer wersji w manifeście OTA.")
-    has_ota = parse_version(latest) > parse_version(current)
-
-    if has_ota:
-        if not target_rel or not target_rel.get("patch_deb_url"):
-            raise RuntimeError(f"Brak pakietu OTA dla wersji {latest}; wersja systemu nie została zmieniona.")
-        if not isinstance(target_rel.get("patch_sha256"), str) or not re.fullmatch(
-            r"[a-fA-F0-9]{64}", target_rel["patch_sha256"]
-        ):
-            raise ValueError("Brak poprawnej sumy SHA256 łatki OTA.")
-        if not os.path.isfile(RELEASE_FILE):
-            raise RuntimeError(f"Brak pliku wersji {RELEASE_FILE}; nie można wykonać aktualizacji OTA.")
-        with open(RELEASE_FILE, encoding="utf-8") as release_file:
-            if not any(line.startswith("VERSION=") for line in release_file):
-                raise RuntimeError(f"Brak pola VERSION w {RELEASE_FILE}.")
+    latest = manifest["latest_version"]
+    ota_version = manifest.get("latest_ota_version", latest)
+    ota_url = target_rel.get("patch_deb_url", "")
+    ota_sha = target_rel.get("patch_sha256", "")
+    ota_available = bool(
+        ota_url
+        and re.fullmatch(r"[a-fA-F0-9]{64}", ota_sha)
+        and parse_version(ota_version) > parse_version(current)
+    )
+    has_ota = ota_available
 
     commands = [
         "echo '[1/3] Aktualizacja pakietów bazowych Debian 12...'",
@@ -253,14 +264,14 @@ def perform_update(manifest, local_info, use_pkexec=False, log_cb=None):
 
     with tempfile.TemporaryDirectory(prefix="devlabos-update-") as temp_dir:
         if has_ota:
-            deb_path = os.path.join(temp_dir, f"devlabos-patch-{latest}.deb")
+            deb_path = os.path.join(temp_dir, f"devlabos-patch-{ota_version}.deb")
             expected_sha = target_rel["patch_sha256"].lower()
-            log(f"[3/3] Pobieranie łatki OTA {latest} z {target_rel['patch_deb_url']}...")
+            log(f"[3/3] Pobieranie łatki OTA {ota_version} z {target_rel['patch_deb_url']}...")
             download_file(target_rel["patch_deb_url"], deb_path)
             if not verify_sha256(deb_path, expected_sha):
                 raise RuntimeError("Błąd weryfikacji SHA256 pobranej paczki .deb!")
             commands.extend([
-                f"echo '[3/3] Weryfikacja i instalacja łatki DevLabOS {latest}...'",
+                f"echo '[3/3] Weryfikacja i instalacja łatki DevLabOS {ota_version}...'",
                 'if [ "$(id -u)" -eq 0 ] && [ -d /run ]; then '
                 'ROOT_STAGE="$(mktemp -d /run/devlabos-ota-XXXXXX)"; '
                 'else ROOT_STAGE="$(mktemp -d)"; fi',
@@ -270,10 +281,15 @@ def perform_update(manifest, local_info, use_pkexec=False, log_cb=None):
                 f'printf "%s  %s\\n" {shlex.quote(expected_sha)} "$ROOT_STAGE/patch.deb" | sha256sum -c -',
                 'DEBIAN_FRONTEND=noninteractive apt-get install -y "$ROOT_STAGE/patch.deb" </dev/null',
             ])
-            expression = f's/^VERSION=.*/VERSION="{latest}"/'
+            expression = f's/^VERSION=.*/VERSION="{ota_version}"/'
             commands.append(f"sed -i {shlex.quote(expression)} {shlex.quote(RELEASE_FILE)}")
         else:
-            commands.append("echo '[3/3] System DevLabOS jest w najnowszej wersji punktowej.'")
+            if ota_url:
+                commands.append("echo '[3/3] System DevLabOS jest w najnowszej dostępnej wersji OTA.'")
+            else:
+                commands.append(
+                    "echo '[3/3] Brak nowej łatki OTA — zaktualizowano pakiety Debian i pozostawiono wersję systemu.'"
+                )
 
         rc = run_privileged_script("\n".join(commands) + "\n", use_pkexec=use_pkexec, log_cb=log_cb)
         if rc != 0:
@@ -286,14 +302,14 @@ def cmd_check():
     local = read_local_release()
     manifest, source = fetch_manifest()
     latest = manifest.get("latest_version", local["VERSION"])
+    ota_version = manifest.get("latest_ota_version", latest)
     print(f"Obecna wersja: {local['NAME']} {local['VERSION']} ({local['CODENAME']})")
-    print(f"Najnowsza wersja ({source}): {latest}")
-    if parse_version(latest) > parse_version(local["VERSION"]):
-        if not validate_manifest(manifest).get("patch_deb_url"):
-            raise RuntimeError(f"Manifest wskazuje {latest}, ale nie opublikowano łatki OTA.")
-        print(f"Dostępna aktualizacja punktowa: {local['VERSION']} -> {latest}")
+    print(f"Najnowsza wersja źródłowa/systemowa ({source}): {latest}")
+    target = validate_manifest(manifest)
+    if target.get("patch_deb_url") and parse_version(ota_version) > parse_version(local["VERSION"]):
+        print(f"Dostępna łatka OTA: {local['VERSION']} -> {ota_version}")
         return 0
-    print("System DevLabOS jest aktualny.")
+    print(f"Brak łatki OTA dla nowszej wersji systemowej; aktualizacje Debian/dinstall pozostają dostępne.")
     return 0
 
 
@@ -305,16 +321,20 @@ def cmd_notify():
         local = read_local_release()
         manifest, _ = fetch_manifest()
         latest = manifest.get("latest_version", local["VERSION"])
-        if parse_version(latest) > parse_version(local["VERSION"]) and not validate_manifest(manifest).get("patch_deb_url"):
-            raise RuntimeError(f"Manifest wskazuje {latest}, ale nie opublikowano łatki OTA.")
-        if parse_version(latest) > parse_version(local["VERSION"]) and shutil.which("notify-send"):
+        ota_version = manifest.get("latest_ota_version", latest)
+        target = validate_manifest(manifest)
+        ota_available = bool(
+            target.get("patch_deb_url")
+            and parse_version(ota_version) > parse_version(local["VERSION"])
+        )
+        if ota_available and shutil.which("notify-send"):
             subprocess.run(
                 [
                     "notify-send",
                     "-i",
                     "system-software-update",
                     "Dostępna aktualizacja DevLabOS",
-                    f"Nowa wersja {latest} jest gotowa. Uruchom Aktualizacje systemu DevLabOS.",
+                    f"Nowa łatka OTA {ota_version} jest gotowa. Uruchom Aktualizacje systemu DevLabOS.",
                 ],
                 check=False,
             )
@@ -412,10 +432,19 @@ def launch_gui():
             manifest, src = fetch_manifest()
             state["manifest"] = manifest
             latest = manifest.get("latest_version", local["VERSION"])
-            if parse_version(latest) > parse_version(local["VERSION"]):
-                if not validate_manifest(manifest).get("patch_deb_url"):
-                    raise RuntimeError(f"Manifest wskazuje {latest}, ale nie opublikowano łatki OTA.")
-                text = f"Dostępna nowa wersja: {latest} (źródło: {src})"
+            ota_version = manifest.get("latest_ota_version", latest)
+            target = validate_manifest(manifest)
+            ota_available = bool(
+                target.get("patch_deb_url")
+                and parse_version(ota_version) > parse_version(local["VERSION"])
+            )
+            if ota_available:
+                text = f"Dostępna łatka OTA: {ota_version} (źródło: {src})."
+            elif parse_version(latest) > parse_version(local["VERSION"]):
+                text = (
+                    f"Nowsza wersja systemowa: {latest}; łatka OTA nie jest publikowana. "
+                    "Dostępna jest standardowa aktualizacja Debian/dinstall."
+                )
             else:
                 text = f"System jest aktualny ({local['VERSION']}). Możesz zaktualizować pakiety Debian/dinstall."
 

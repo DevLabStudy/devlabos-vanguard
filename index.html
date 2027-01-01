@@ -917,19 +917,25 @@ qemu-system-x86_64 \
           })
           .then((manifest) => {
             const latest = manifest && manifest.latest_version;
+            const otaLatest = manifest && manifest.latest_ota_version
+              ? manifest.latest_ota_version
+              : latest;
             const releases = manifest && manifest.releases;
             if (typeof latest !== "string" || !Array.isArray(releases)) throw new Error("manifest");
-            const release = releases.filter((item) => item && item.version === latest);
+            const release = releases.filter((item) => item && item.version === otaLatest);
             if (release.length !== 1) throw new Error("manifest");
             const target = release[0];
-            const comparison = compareVersions(latest, "1.0");
-            manifestStatus.querySelector("strong").textContent = `Manifest OTA: ${latest}`;
+            const comparison = compareVersions(otaLatest, "1.0");
+            manifestStatus.querySelector("strong").textContent =
+              `Manifest OTA: ${otaLatest} · źródła/system: ${latest}`;
             if (comparison <= 0) {
-              manifestCopy.textContent = `Manifest ${latest} nie wskazuje nowszej wersji punktowej niż opublikowany obraz 1.0.`;
+              manifestCopy.textContent = (!target.patch_deb_url || !target.patch_sha256)
+                ? `Manifest OTA ${otaLatest} nie wskazuje nowszej wersji punktowej niż opublikowany obraz 1.0; łatka OTA nie jest dostępna.`
+                : `Manifest OTA ${otaLatest} nie wskazuje nowszej wersji punktowej niż opublikowany obraz 1.0.`;
             } else if (!target.patch_deb_url || !target.patch_sha256) {
-              manifestCopy.textContent = `Manifest wskazuje ${latest}, ale łatka OTA nie jest dostępna. Wydanie kodu nie wystarcza.`;
+              manifestCopy.textContent = `Manifest wskazuje ${otaLatest}, ale łatka OTA nie jest dostępna. Wydanie kodu nie wystarcza.`;
             } else {
-              manifestCopy.textContent = `Manifest wskazuje łatkę OTA ${latest} z sumą SHA256.`;
+              manifestCopy.textContent = `Manifest wskazuje łatkę OTA ${otaLatest} z sumą SHA256.`;
             }
           })
           .catch(() => {

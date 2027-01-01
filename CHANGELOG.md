@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Split `latest_version` (newest source/system state) from
+  `latest_ota_version` (newest installable OTA patch). A missing OTA patch no
+  longer prevents Debian package or dinstall updates.
+- Added a hard 256 MiB download limit for OTA `.deb` packages.
+- Added regression coverage for source-only newer releases and oversized OTA
+  downloads.
 - Validate the OTA manifest and report network or missing-patch errors instead of
   mistaking a source-only GitHub release for an installable OTA update.
 - Validate the same manifest fields on the website and compare numeric versions

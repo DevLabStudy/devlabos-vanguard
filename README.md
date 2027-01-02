@@ -7,7 +7,7 @@
 
 **DevLabOS** is an independent Linux distribution project by DevLabStudy. Version **1.0 Vanguard** is based on Debian 12 Bookworm and is designed around a lightweight XFCE desktop, a straightforward Calamares installer, and a clean starting point for everyday use, homelab work, and development.
 
-> **Release status:** v1.1 is a source release of the website, updater, and system overlay. The available ISO remains **1.0 Vanguard**, published with its checksum in [the organization's v1.0.0 release](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0). The OTA manifest reports `latest_version: "1.1"` as the newest source/system state and `latest_ota_version: "1.0"` as the newest installable patch state; no v1.1 ISO or OTA patch is published yet. The repository includes the `live-build` configuration (`auto/config`, package list, and overlay files), `scripts/build-iso.sh`, and the GitHub Actions workflow; the ISO 1.1 image still has to be built, tested, and published in a Release.
+> **Release status:** the **v1.1 Vanguard ISO** is published with its checksum in the [v1.1 release](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.1). The OTA manifest reports `latest_version: "1.1"` as the newest source/system state and `latest_ota_version: "1.0"` as the newest installable patch state; the ISO and OTA patch are separate release channels, and no v1.1 OTA patch is published yet. The repository includes the `live-build` configuration (`auto/config`, package list, and overlay files), `scripts/build-iso.sh`, and a GitHub Actions workflow that publishes the ISO and `SHA256SUMS.txt` to tagged releases.
 
 Version 1.1 contains the GTK 3 updater and CLI modes (`--check`, `--cli`,
 `--notify`, `--version`), an XFCE desktop launcher, login autostart for the
@@ -44,7 +44,7 @@ The website is [devlabos.devlabstudy.ovh](https://devlabos.devlabstudy.ovh). The
 
 ## Vanguard specifications
 
-| Component | Version 1.0 Vanguard |
+| Component | Version 1.1 Vanguard |
 | --- | --- |
 | Base system | Debian GNU/Linux 12 Bookworm |
 | Architecture | `amd64` / `x86_64` |
@@ -54,7 +54,7 @@ The website is [devlabos.devlabstudy.ovh](https://devlabos.devlabstudy.ovh). The
 | APT repository components | `main`, `contrib`, `non-free`, `non-free-firmware` |
 | Package management | APT |
 
-These are the published specifications for Vanguard 1.0. Check the release notes for details about the current ISO.
+These are the published specifications for Vanguard 1.1. Check the release notes for details about the current ISO.
 
 ## Repository contents
 
@@ -73,7 +73,7 @@ These are the published specifications for Vanguard 1.0. Check the release notes
 └── README.md
 ```
 
-The website includes an architecture overview, live release-manifest status, a local hardware-readiness check, and filters for released versus planned roadmap work. The repository also contains the OTA updater source and manifest, the `live-build` configuration (`auto/config`, package list, and overlay files), the `scripts/build-iso.sh` build script, and the GitHub Actions workflow needed to build the ISO. The ready ISO 1.1 image has not been published yet.
+The website includes an architecture overview, live release-manifest status, a local hardware-readiness check, and filters for released versus planned roadmap work. The repository also contains the OTA updater source and manifest, the `live-build` configuration (`auto/config`, package list, and overlay files), the `scripts/build-iso.sh` build script, and the GitHub Actions workflow that builds and publishes the ISO.
 
 ## Run the website locally
 
@@ -99,10 +99,10 @@ The repository's `CNAME` file was originally used for GitHub Pages; Cloudflare P
 
 ## Download and verify an ISO
 
-Download `devlabos-1.0-vanguard-amd64.iso` and its matching `.sha256` file from [DevLabStudy Releases v1.0.0](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0). Keep both files in the same directory and verify the checksum before writing the image:
+Download `devlabos-1.1-vanguard-amd64.iso` and `SHA256SUMS.txt` from [DevLabStudy Releases v1.1](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.1). Keep both files in the same directory and verify the checksum before writing the image:
 
 ```bash
-sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256
+sha256sum -c SHA256SUMS.txt
 ```
 
 Do not install an image if verification fails.
@@ -116,7 +116,7 @@ Use a USB drive of at least 4 GB. **Writing an image erases the selected drive**
 - **Linux terminal:** identify the whole USB device first (`lsblk`), unmount its partitions, replace `/dev/sdX` with the correct device, and run:
 
 ```bash
-sudo dd if=devlabos-1.0-vanguard-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=devlabos-1.1-vanguard-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 Never use a partition name such as `/dev/sdX1` as the output target. The `dd` command overwrites the specified device.
@@ -130,7 +130,7 @@ qemu-system-x86_64 \
   -enable-kvm \
   -m 4096 \
   -smp 4 \
-  -cdrom devlabos-1.0-vanguard-amd64.iso \
+  -cdrom devlabos-1.1-vanguard-amd64.iso \
   -boot d \
   -nic user,model=virtio
 ```
@@ -144,13 +144,13 @@ Bug reports, corrections, and improvements are welcome. For website changes, ope
 - **Contact:** [devlabstudy.ovh/kontakt](https://www.devlabstudy.ovh/kontakt)
 - **DevLabStudy:** [www.devlabstudy.ovh](https://www.devlabstudy.ovh)
 - **Repository:** [github.com/DevLabStudy/devlabos-vanguard](https://github.com/DevLabStudy/devlabos-vanguard)
-- **ISO release:** [v1.0.0](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0)
+- **ISO release:** [v1.1](https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.1)
 
-The repository includes the `live-build` configuration (`auto/config`, package list, and overlay files), `scripts/build-iso.sh`, and the GitHub Actions workflow. The ready ISO 1.1 image has not been built or published yet.
+The repository includes the `live-build` configuration (`auto/config`, package list, and overlay files), `scripts/build-iso.sh`, and the GitHub Actions workflow that builds the release assets and uploads them to the matching GitHub Release.
 
 ## License
 
-The MIT license in [`LICENSE`](LICENSE) applies to the original website source and original project scripts or artwork in this repository. Debian, Linux, XFCE, Calamares, firmware, and other software distributed in a future ISO are separate works and remain subject to their own copyright notices and licenses. The repository's MIT license does not replace or relicense those components.
+The MIT license in [`LICENSE`](LICENSE) applies to the original website source and original project scripts or artwork in this repository. Debian, Linux, XFCE, Calamares, firmware, and other software distributed in the ISO are separate works and remain subject to their own copyright notices and licenses. The repository's MIT license does not replace or relicense those components.
 
 
 ---

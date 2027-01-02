@@ -12,6 +12,9 @@
   mistaking a source-only GitHub release for an installable OTA update.
 - Validate the same manifest fields on the website and compare numeric versions
   against the published 1.0 ISO.
+- Added ISO release publication to the GitHub Actions build workflow. The
+  workflow uploads the generated ISO and `SHA256SUMS.txt` when dispatched or
+  when a `v1.*` tag is pushed.
 
 ## v1.1
 
@@ -21,5 +24,5 @@
   APT with dependencies; failures in the optional dinstall update are reported.
 - Fixed equivalent version comparisons and GUI error reporting. Added focused
   updater tests and pinned the existing ISO link to its actual v1.0.0 release.
-- This is a source and system-overlay release. No v1.1 ISO or OTA patch is
-  published; the OTA manifest continues to advertise the available 1.0 release.
+- Published the v1.1 ISO and its `SHA256SUMS.txt` as GitHub Release assets. OTA
+  patches remain a separate channel and no v1.1 OTA patch is published.

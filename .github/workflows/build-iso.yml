@@ -2,9 +2,23 @@ name: Build DevLabOS 1.1 ISO
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing tag used for the GitHub Release
+        required: true
+        default: v1.1
+        type: string
+      publish_release:
+        description: Upload the ISO and checksum to the GitHub Release
+        required: true
+        default: true
+        type: boolean
+  push:
+    tags:
+      - "v1.*"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-iso:
@@ -24,6 +38,7 @@ jobs:
             cpio \
             curl \
             dosfstools \
+            gh \
             git \
             grub-efi-amd64-bin \
             grub-pc-bin \
@@ -52,3 +67,25 @@ jobs:
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish ISO to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release edit "${RELEASE_TAG}" \
+              --title "DevLabOS 1.1 (Vanguard) - Oficjalny obraz ISO"
+            gh release upload "${RELEASE_TAG}" \
+              dist/devlabos-1.1-vanguard-amd64.iso \
+              dist/SHA256SUMS.txt \
+              --clobber
+          else
+            gh release create "${RELEASE_TAG}" \
+              --verify-tag \
+              --title "DevLabOS 1.1 (Vanguard) - Oficjalny obraz ISO" \
+              --notes "Obraz DevLabOS 1.1 Vanguard dla architektury amd64, oparty na Debianie 12 Bookworm. Pobierz oba pliki i sprawdź ISO poleceniem: sha256sum -c SHA256SUMS.txt." \
+              dist/devlabos-1.1-vanguard-amd64.iso \
+              dist/SHA256SUMS.txt
+          fi

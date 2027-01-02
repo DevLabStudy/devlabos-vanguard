@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="DevLabOS Vanguard — stabilny obraz ISO 1.0.0 oparty na Debianie 12, XFCE 4.18 i Calamares. Aktualny kod/overlay v1.1 jest rozwijany osobno.">
+  <meta name="description" content="DevLabOS Vanguard 1.1 — obraz ISO oparty na Debianie 12, XFCE 4.18 i Calamares, z aktualizatorem OTA i sumą SHA256.">
   <meta property="og:title" content="DevLabOS Vanguard — Debian 12 dla homelabu">
   <meta property="og:description" content="ISO 1.0.0, kod/overlay 1.1, Linux 6.1 LTS, XFCE 4.18, Calamares i system aktualizacji DevLabOS.">
   <meta property="og:type" content="website">
@@ -533,14 +533,14 @@
     <section class="os-split-hero">
       <div>
         <p class="eyebrow">DEBIAN 12 · LINUX 6.1 LTS · XFCE 4.18 · CALAMARES</p>
-        <h1>DevLabOS <span>VANGUARD 1.0</span></h1>
-        <p class="muted" style="max-width:54ch;margin:0">Gotowy obraz Live/instalator oparty na Debianie 12 z lekkim XFCE Dark. Wersja stabilna ISO pozostaje w linii <strong>1.0.0</strong>, a nowszy kod i updater <strong>v1.1</strong> rozwijane są w repozytorium.</p>
+        <h1>DevLabOS <span>VANGUARD 1.1</span></h1>
+        <p class="muted" style="max-width:54ch;margin:0">Gotowy obraz Live/instalator oparty na Debianie 12 z lekkim XFCE Dark, updaterem <strong>v1.1</strong> i zweryfikowaną sumą SHA256.</p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0">Pobierz ISO 1.0.0 ↓</a>
+          <a class="button primary" href="https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.1">Pobierz ISO 1.1 ↓</a>
           <a class="button" href="https://github.com/DevLabStudy/devlabos-vanguard/tree/v1.1" target="_blank" rel="noopener">Kod / overlay v1.1 ↗</a>
         </div>
         <div class="os-sha-bar">
-          <code>sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256</code>
+          <code>sha256sum -c SHA256SUMS.txt</code>
           <button type="button" class="button small" id="osShaCopy">Kopiuj</button>
         </div>
       </div>
@@ -562,48 +562,48 @@
 
     <section class="section" id="versions" aria-labelledby="release-status-title">
       <div class="section-head">
-        <div><p class="eyebrow">OŚ WYDAŃ · ISO ≠ KOD</p><h2 id="release-status-title">ISO 1.0.0 do pobrania. Kod 1.1 bez nowego obrazu.</h2></div>
-        <p class="section-copy">Tag <code>v1.1</code> to wydanie kodu i overlayu. Nie ma zbudowanego ISO 1.1 ani publikowanej łatki OTA 1.1; manifest nadal wskazuje 1.0.</p>
+        <div><p class="eyebrow">OŚ WYDAŃ · ISO ≠ KOD</p><h2 id="release-status-title">ISO 1.1 Vanguard jest opublikowane.</h2></div>
+        <p class="section-copy">Tag <code>v1.1</code> zawiera kod, overlay i opublikowany obraz ISO. Łatka OTA 1.1 jest nadal osobnym kanałem i nie została opublikowana.</p>
       </div>
       <ol class="axis" aria-label="Oś czasu wersji">
         <li class="axis-node done"><span class="dot"></span><b>v1.0.0</b><small>Vanguard ISO</small><span class="status stable">opublikowany obraz</span></li>
-        <li class="axis-node code"><span class="dot"></span><b>v1.1</b><small>kod / overlay</small><span class="status dev">źródła · nie ISO</span></li>
-        <li class="axis-node plan"><span class="dot"></span><b>ISO 1.1 / OTA 1.1</b><small>wymaga osobnego builda</small><span class="status">planowane</span></li>
+        <li class="axis-node done"><span class="dot"></span><b>v1.1</b><small>kod / overlay / ISO</small><span class="status stable">opublikowany obraz</span></li>
+        <li class="axis-node plan"><span class="dot"></span><b>OTA 1.1</b><small>wymaga paczki .deb</small><span class="status">planowane</span></li>
       </ol>
       <div class="compare">
         <article class="compare-col iso">
-          <header><span class="status stable">GOTOWY OBRAZ</span><h3>ISO v1.0.0 Vanguard</h3></header>
+          <header><span class="status stable">GOTOWY OBRAZ</span><h3>ISO v1.1 Vanguard</h3></header>
           <dl>
-            <div><dt>Czym jest</dt><dd>Jedyny opublikowany obraz Live/Calamares</dd></div>
+            <div><dt>Czym jest</dt><dd>Aktualny opublikowany obraz Live/Calamares</dd></div>
             <div><dt>Zawartość</dt><dd>Debian 12, amd64, Linux 6.1 LTS, XFCE 4.18</dd></div>
-            <div><dt>Plik</dt><dd>ok. 1,4 GB, <code>devlabos-1.0-vanguard-amd64.iso</code></dd></div>
+            <div><dt>Plik</dt><dd>ok. 1,8 GB, <code>devlabos-1.1-vanguard-amd64.iso</code></dd></div>
             <div><dt>Weryfikacja</dt><dd>Suma SHA256 w Release</dd></div>
             <div><dt>Nowy obraz?</dt><dd>Tak — to jest obraz</dd></div>
           </dl>
-          <div class="actions"><a class="button primary" href="https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0">Pobierz ISO i checksumę ↓</a></div>
+          <div class="actions"><a class="button primary" href="https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.1">Pobierz ISO i checksumę ↓</a></div>
         </article>
         <article class="compare-col code">
-          <header><span class="status dev">ŹRÓDŁA · NIE ISO</span><h3>v1.1 — kod / overlay</h3></header>
+          <header><span class="status dev">ŹRÓDŁA + ISO</span><h3>v1.1 — kod / overlay</h3></header>
           <dl>
             <div><dt>Czym jest</dt><dd>Tag repozytorium z updaterem i plikami integracyjnymi</dd></div>
             <div><dt>Zawartość</dt><dd>Updater GTK 3 + CLI, plik XFCE, autostart notyfikatora, <code>/etc/devlabos-release</code></dd></div>
             <div><dt>Bezpieczeństwo</dt><dd>Manifest HTTPS, obowiązkowy URL łatki i SHA256, prywatny katalog pobierania; wersja zmienia się dopiero po sukcesie</dd></div>
             <div><dt>Manifest OTA</dt><dd>wskazuje 1.1 — brak łatki .deb (<code>patch_deb_url</code> / SHA256)</dd></div>
-            <div><dt>Nowy obraz?</dt><dd>Nie — wymaga osobnego builda i Release</dd></div>
+            <div><dt>Nowy obraz?</dt><dd>Tak — assety są opublikowane w Release v1.1</dd></div>
           </dl>
           <div class="actions"><a class="button" href="https://github.com/DevLabStudy/devlabos-vanguard/tree/v1.1">Kod i overlay v1.1 ↗</a></div>
         </article>
       </div>
-      <article class="plan-card" aria-label="Planowane ISO v1.1">
-        <div class="plan-badge"><span class="status dev">PLANOWANE · NIE OPUBLIKOWANE</span></div>
+      <article class="plan-card" aria-label="Opublikowane ISO v1.1">
+        <div class="plan-badge"><span class="status stable">OPUBLIKOWANE</span></div>
         <div class="plan-main">
-          <h3>ISO v1.1 <small>cel kolejnego obrazu</small></h3>
-          <p>Docelowy obraz z wbudowanym <code>dinstall</code> i działającym <code>devlabos-update</code>. Repozytorium ma już kod/overlay v1.1, konfigurację <code>live-build</code> i skrypt <code>scripts/build-iso.sh</code>; gotowy obraz wymaga jeszcze zbudowania, testów i publikacji w Release.</p>
+          <h3>ISO v1.1 <small>gotowy obraz Vanguard</small></h3>
+          <p>Obraz zawiera <code>dinstall</code> i updater <code>devlabos-update</code>. Został zbudowany z konfiguracji <code>live-build</code> przez workflow GitHub Actions i opublikowany razem z <code>SHA256SUMS.txt</code>.</p>
         </div>
         <ul class="plan-checks">
-          <li class="todo"><span>○</span>wbudowany dinstall</li>
-          <li class="todo"><span>○</span>działający devlabos-update</li>
-          <li class="todo"><span>○</span>build live-build + checksum</li>
+          <li class="done"><span>✓</span>wbudowany dinstall</li>
+          <li class="done"><span>✓</span>działający devlabos-update</li>
+          <li class="done"><span>✓</span>build live-build + checksum</li>
           <li class="todo"><span>○</span>łatka OTA .deb z SHA256</li>
         </ul>
       </article>
@@ -612,14 +612,14 @@
     <section class="section" id="architecture">
       <div class="section-head">
         <div><p class="eyebrow">01 · SYSTEM I ARCHITEKTURA</p><h2>Co faktycznie składa się na DevLabOS</h2></div>
-        <p class="section-copy">Repozytorium zawiera stronę, manifest OTA, plik identyfikacji systemu, updater GTK/CLI, integrację menu/autostart oraz konfigurację <code>live-build</code> (<code>auto/config</code>, listę pakietów i pliki overlay) ze skryptem <code>scripts/build-iso.sh</code> i workflow GitHub Actions. Gotowy obraz ISO 1.1 nie został jeszcze opublikowany.</p>
+        <p class="section-copy">Repozytorium zawiera stronę, manifest OTA, plik identyfikacji systemu, updater GTK/CLI, integrację menu/autostart oraz konfigurację <code>live-build</code> (<code>auto/config</code>, listę pakietów i pliki overlay) ze skryptem <code>scripts/build-iso.sh</code> i workflow GitHub Actions publikującym gotowy obraz ISO 1.1.</p>
       </div>
       <ol class="layer-stack" aria-label="Stos warstw DevLabOS">
-        <li class="layer l5"><span class="layer-no">LAYER 05</span><div><h3>devlabos-update</h3><p>Updater GTK 3 i CLI (<code>--check</code>, <code>--cli</code>, <code>--notify</code>), manifest HTTPS i SHA256 przed instalacją łatki. <em>Kod v1.1 · bez ISO.</em></p></div><span class="status dev">v1.1 · kod</span></li>
+        <li class="layer l5"><span class="layer-no">LAYER 05</span><div><h3>devlabos-update</h3><p>Updater GTK 3 i CLI (<code>--check</code>, <code>--cli</code>, <code>--notify</code>), manifest HTTPS i SHA256 przed instalacją łatki. <em>Kod i obraz v1.1.</em></p></div><span class="status stable">v1.1 · ISO</span></li>
         <li class="layer l4"><span class="layer-no">LAYER 04</span><div><h3>Optional dinstall</h3><p>Jeśli <code>dinstall</code> jest obecny, updater wywołuje <code>dinstall --update</code>; w przeciwnym razie krok jest jawnie pomijany.</p></div><span class="status">opcjonalnie</span></li>
-        <li class="layer l3"><span class="layer-no">LAYER 03</span><div><h3>APT · Services</h3><p>Repozytoria <code>main</code>, <code>contrib</code>, <code>non-free</code>, <code>non-free-firmware</code>. Bez wymuszonych Snap/Flatpak i bez telemetrii.</p></div><span class="status stable">v1.0.0 · ISO</span></li>
-        <li class="layer l2"><span class="layer-no">LAYER 02</span><div><h3>XFCE 4.18</h3><p>Ciemny motyw Adwaita-dark, sesja Live i graficzny instalator Calamares.</p></div><span class="status stable">v1.0.0 · ISO</span></li>
-        <li class="layer l1"><span class="layer-no">LAYER 01</span><div><h3>Debian 12 · Linux 6.1</h3><p>Bookworm, amd64, kernel Linux 6.1 LTS.</p></div><span class="status stable">v1.0.0 · ISO</span></li>
+        <li class="layer l3"><span class="layer-no">LAYER 03</span><div><h3>APT · Services</h3><p>Repozytoria <code>main</code>, <code>contrib</code>, <code>non-free</code>, <code>non-free-firmware</code>. Bez wymuszonych Snap/Flatpak i bez telemetrii.</p></div><span class="status stable">v1.1 · ISO</span></li>
+        <li class="layer l2"><span class="layer-no">LAYER 02</span><div><h3>XFCE 4.18</h3><p>Ciemny motyw Adwaita-dark, sesja Live i graficzny instalator Calamares.</p></div><span class="status stable">v1.1 · ISO</span></li>
+        <li class="layer l1"><span class="layer-no">LAYER 01</span><div><h3>Debian 12 · Linux 6.1</h3><p>Bookworm, amd64, kernel Linux 6.1 LTS.</p></div><span class="status stable">v1.1 · ISO</span></li>
       </ol>
 
       <div class="section-head" style="margin-top:28px">
@@ -665,7 +665,7 @@ devlabos-update --version</code></pre>
           <div class="spec-row"><b>SYSTEM</b><span>Debian 12 Bookworm, Linux 6.1 LTS</span></div>
           <div class="spec-row"><b>DESKTOP</b><span>XFCE 4.18 z Adwaita-dark</span></div>
           <div class="spec-row"><b>INSTALATOR</b><span>Calamares + sesja Live</span></div>
-          <div class="spec-row"><b>OBRAZ</b><span>ok. 1,4 GB według wydania ISO v1.0.0</span></div>
+          <div class="spec-row"><b>OBRAZ</b><span>ok. 1,8 GB według wydania ISO v1.1</span></div>
           <div class="spec-row"><b>NOŚNIK USB</b><span>co najmniej 4 GB</span></div>
           <div class="spec-row"><b>QEMU TEST</b><span>4 GB RAM, 4 vCPU; KVM opcjonalny</span></div>
         </div>
@@ -679,23 +679,23 @@ devlabos-update --version</code></pre>
 
     <section class="section" id="download">
       <div class="section-head">
-        <div><p class="eyebrow">04 · POBIERANIE I INSTALACJA</p><h2>ISO v1.0.0 Vanguard</h2></div>
-        <p class="section-copy">Asset ISO i jego suma SHA256 pozostają przy historycznym Release v1.0.0, ponieważ repozytorium organizacji przechowuje kod i overlay, a nie dużych artefaktów ISO.</p>
+        <div><p class="eyebrow">04 · POBIERANIE I INSTALACJA</p><h2>ISO v1.1 Vanguard</h2></div>
+        <p class="section-copy">Obraz ISO i <code>SHA256SUMS.txt</code> są assetami Release v1.1. Pobierz oba pliki i zweryfikuj obraz przed instalacją.</p>
       </div>
       <div class="cards-2">
         <article class="card">
           <span class="status stable">STABILNY OBRAZ ISO</span>
-          <h3 style="margin-top:15px">devlabos-1.0-vanguard-amd64.iso</h3>
-          <p>Pobierz również plik <code>.sha256</code>, sprawdź sumę i dopiero potem zapisz obraz na USB.</p>
+          <h3 style="margin-top:15px">devlabos-1.1-vanguard-amd64.iso</h3>
+          <p>Pobierz również <code>SHA256SUMS.txt</code>, sprawdź sumę i dopiero potem zapisz obraz na USB.</p>
           <div class="actions">
-            <a class="button primary" href="https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.0.0">Pobierz ISO v1.0.0 ↓</a>
+            <a class="button primary" href="https://github.com/DevLabStudy/devlabos-vanguard/releases/tag/v1.1">Pobierz ISO v1.1 ↓</a>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--ds-surface-code)"><code style="font-size:.82rem;color:#E2E8F0;overflow-x:auto">sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256</code><button type="button" class="button small" id="isoShaCopy">Kopiuj</button></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--ds-surface-code)"><code style="font-size:.82rem;color:#E2E8F0;overflow-x:auto">sha256sum -c SHA256SUMS.txt</code><button type="button" class="button small" id="isoShaCopy">Kopiuj</button></div>
         </article>
         <article class="card">
-          <span class="status dev">KOD / OVERLAY v1.1</span>
-          <h3 style="margin-top:15px">Nie mylić z nowym ISO</h3>
-          <p>Wersja <code>v1.1</code> obejmuje updater, stronę, manifest, pliki overlay oraz konfigurację <code>live-build</code> i skrypty budujące ISO 1.1. Sam obraz ISO 1.1 nie jest jeszcze opublikowany w Release.</p>
+          <span class="status dev">ISO ≠ ŁATKA OTA</span>
+          <h3 style="margin-top:15px">Obraz nie zmienia kanału OTA</h3>
+          <p>Wersja <code>v1.1</code> jest dostępna jako nowy ISO. Osobna łatka OTA 1.1 nadal nie jest opublikowana, więc updater nie próbuje instalować nieistniejącego pakietu.</p>
           <div class="actions">
             <a class="button" href="https://github.com/DevLabStudy/devlabos-vanguard">Repozytorium v1.1 ↗</a>
           </div>
@@ -706,7 +706,7 @@ qemu-system-x86_64 \
   -enable-kvm \
   -m 4096 \
   -smp 4 \
-  -cdrom devlabos-1.0-vanguard-amd64.iso \
+  -cdrom devlabos-1.1-vanguard-amd64.iso \
   -boot d \
   -nic user,model=virtio</code></pre>
       <p class="muted" style="margin:12px 0 0">Bez KVM usuń <code>-enable-kvm</code>. Wysyłanie ISO na urządzenie przez <code>dd</code> usuwa dane na wybranym nośniku — najpierw sprawdź nazwę urządzenia poleceniem <code>lsblk</code>.</p>
@@ -729,7 +729,7 @@ qemu-system-x86_64 \
         <div><p class="eyebrow">06 · ROADMAP</p><h2>Co jest planowane, a czego nie ma teraz</h2></div>
       </div>
       <div class="cards-3">
-        <article class="card"><span class="status dev">W REPOZYTORIUM</span><h3 style="margin-top:14px">Publikacja obrazu ISO 1.1</h3><p>Konfiguracja <code>live-build</code>, skrypt <code>scripts/build-iso.sh</code> i workflow GitHub Actions są już w repozytorium. Pozostaje zbudowanie, przetestowanie i opublikowanie obrazu ISO 1.1 w Release.</p></article>
+        <article class="card"><span class="status stable">OPUBLIKOWANE</span><h3 style="margin-top:14px">Obraz ISO 1.1</h3><p>Konfiguracja <code>live-build</code> i workflow GitHub Actions budują obraz 1.1 oraz publikują ISO razem z <code>SHA256SUMS.txt</code> w Release.</p></article>
         <article class="card"><span class="status dev">PLAN</span><h3 style="margin-top:14px">Łatka OTA v1.1</h3><p>Wymaga paczki .deb, poprawnego SHA256 i wpisu w aktualnym manifeście.</p></article>
         <article class="card"><span class="status dev">PLAN</span><h3 style="margin-top:14px">Nowy obraz ISO</h3><p>Nie nastąpi automatycznie wraz z tagiem kodu. Wymaga osobnego builda, testów i Release z assetami.</p></article>
       </div>
@@ -742,8 +742,8 @@ qemu-system-x86_64 \
       </div>
       <div class="cards-2">
         <article class="card">
-          <span class="status dev">v1.1 · KOD / OVERLAY</span>
-          <h3 style="margin-top:12px">Utwardzony updater OTA i testy</h3>
+          <span class="status stable">v1.1 · ISO + KOD</span>
+          <h3 style="margin-top:12px">Obraz Vanguard i utwardzony updater OTA</h3>
           <ul class="muted" style="margin:10px 0 0;padding-left:18px;font-size:.9rem">
             <li>Wymagany URL HTTPS łatki oraz weryfikacja sumy SHA256 przed instalacją.</li>
             <li>Prywatny katalog tymczasowy i instalacja przez APT z zależnościami.</li>
@@ -767,10 +767,10 @@ qemu-system-x86_64 \
         <div><p class="eyebrow">07 · FAQ</p><h2>Pytania o wersje i aktualizacje</h2></div>
       </div>
       <div class="faq">
-        <details><summary>Czy DevLabOS 1.1 jest już dostępny jako ISO?</summary><p>Nie. ISO v1.0.0 jest jedynym opublikowanym obrazem. Tag v1.1 dotyczy kodu/overlayu i narzędzia aktualizacji.</p></details>
+        <details><summary>Czy DevLabOS 1.1 jest już dostępny jako ISO?</summary><p>Tak. Obraz <code>devlabos-1.1-vanguard-amd64.iso</code> i <code>SHA256SUMS.txt</code> są dostępne w Release v1.1.</p></details>
         <details><summary>Czy v1.1 oznacza, że OTA aktualizuje istniejący ISO?</summary><p>Nie. Manifest wskazuje wydanie 1.1, ale nie zawiera jeszcze <code>patch_deb_url</code> ani SHA256. Updater poprawnie odmawia instalacji bez paczki <code>.deb</code> i sumy kontrolnej.</p></details>
-        <details><summary>Czy dinstall jest instalowany automatycznie?</summary><p>W przyszłym obrazie ISO 1.1 tak: skrypt <code>scripts/build-iso.sh</code> pobiera <code>dinstall_amd64.deb</code> i umieszcza go w <code>config/packages.chroot</code>, więc <code>live-build</code> instaluje go w obrazie. Sam updater <code>devlabos-update</code> sprawdza obecność <code>dinstall</code> i pomija krok, jeśli polecenia nie ma.</p></details>
-        <details><summary>Czy mogę odbudować ISO z tego repozytorium?</summary><p>Tak. Repozytorium zawiera konfigurację <code>live-build</code> (<code>auto/config</code>, listę pakietów i pliki overlay), skrypt <code>scripts/build-iso.sh</code> oraz workflow GitHub Actions. Gotowy obraz ISO 1.1 nie został jeszcze opublikowany w Release.</p></details>
+        <details><summary>Czy dinstall jest instalowany automatycznie?</summary><p>Tak. Skrypt <code>scripts/build-iso.sh</code> pobiera zweryfikowany <code>dinstall_amd64.deb</code> i umieszcza go w <code>config/packages.chroot</code>, więc <code>live-build</code> instaluje go w obrazie. Sam updater <code>devlabos-update</code> sprawdza obecność <code>dinstall</code> i pomija krok, jeśli polecenia nie ma.</p></details>
+        <details><summary>Czy mogę odbudować ISO z tego repozytorium?</summary><p>Tak. Repozytorium zawiera konfigurację <code>live-build</code> (<code>auto/config</code>, listę pakietów i pliki overlay), skrypt <code>scripts/build-iso.sh</code> oraz workflow GitHub Actions publikujący ISO i sumę kontrolną.</p></details>
       </div>
     </section>
   </main>
@@ -812,7 +812,7 @@ qemu-system-x86_64 \
             failed();
           }
         };
-        const shaCommand = "sha256sum -c devlabos-1.0-vanguard-amd64.iso.sha256";
+        const shaCommand = "sha256sum -c SHA256SUMS.txt";
         ["osShaCopy", "isoShaCopy"].forEach((id) => {
           const btn = document.getElementById(id);
           if (btn) btn.addEventListener("click", () => copyFromButton(btn, shaCommand));
